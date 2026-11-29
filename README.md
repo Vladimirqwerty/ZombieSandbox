@@ -2,7 +2,7 @@
 
 Мобильная survival-песочница PWA: строй убежище, копи энергию, переживай орды зомби.
 
-Играть: **https://<user>.github.io/zombiesandbox/** (ссылка заработает после включения GitHub Pages)
+Играть: **https://vladimirqwerty.github.io/ZombieSandbox/**
 
 ## Технологии
 
