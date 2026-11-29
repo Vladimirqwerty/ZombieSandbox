@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Зомби-Песочница</title>
+<meta name="description" content="Мобильная песочница-выживалка: строй базу, копи энергию, переживай орды зомби.">
+<meta name="theme-color" content="#0b0f0d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<!-- ======================= HUD ======================= -->
+<div id="hud">
+  <div id="topbar">
+    <div class="tb-left">
+      <span class="chip" id="dayLabel">День 1</span>
+      <span class="chip" id="waveLabel">Волна 0</span>
+      <span class="chip" id="killLabel">☠ 0</span>
+    </div>
+    <div class="tb-right">
+      <button class="icon-btn hidden" id="btnBike" title="Скутер">🚲</button>
+      <button class="icon-btn" id="btnSound" title="Звук">🔊</button>
+      <button class="icon-btn" id="btnHelp" title="Помощь">?</button>
+      <button class="icon-btn" id="btnMenu" title="Меню">☰</button>
+    </div>
+  </div>
+
+  <div id="infoBar">
+    <span class="chip sm" id="levelLabel">⭐ 1</span>
+    <span class="chip sm" id="classLabel">🧑 Выживший</span>
+    <span class="chip sm" id="regionLabel">📍 Руины города</span>
+    <span class="chip sm hidden" id="petLabel"></span>
+    <span class="chip sm hidden" id="armorLabel"></span>
+    <button class="chip sm tappable" id="noteChip" title="Записки выживших">📜 0/16</button>
+    <button class="chip sm tappable" id="btnChar" title="Персонаж">🧍</button>
+  </div>
+
+  <div id="meters">
+    <div class="meter">
+      <div class="meter-row"><span>❤ Здоровье</span><span id="hpText">100</span></div>
+      <div class="bar"><i id="hpFill" style="width:100%"></i></div>
+    </div>
+    <div class="meter">
+      <div class="meter-row"><span>🍖 Сытость</span><span id="foodText">100</span></div>
+      <div class="bar"><i id="foodFill" class="food" style="width:100%"></i></div>
+    </div>
+    <div class="meter wide">
+      <div class="meter-row"><span>⚡</span><span id="powerText">0 / 0</span></div>
+      <div class="bar"><i id="powerFill" class="power" style="width:0%"></i></div>
+    </div>
+  </div>
+  <div id="tutHint" class="hidden"></div>
+
+  <div id="invBar"></div>
+</div>
+
+<!-- ==================== УПРАВЛЕНИЕ ==================== -->
+<div id="controls">
+  <div id="joy"><div id="joyKnob"></div></div>
+  <div id="skillsBar">
+    <button class="sk-btn hidden" id="skDash" title="Рывок (1)">💨</button>
+    <button class="sk-btn hidden" id="skHeal" title="Лечпульс (2)">💚</button>
+    <button class="sk-btn hidden" id="skDrone" title="Турель-дрон (3)">🛩</button>
+  </div>
+  <div id="actions">
+    <button class="act small" id="btnCraft">🛠<em>Крафт</em></button>
+    <button class="act small" id="btnHarvest">🌿<em>Собрать</em></button>
+    <button class="act big" id="btnAttack">⚔<em>Атака</em></button>
+  </div>
+</div>
+
+<!-- ================= ПАНЕЛЬ КРАФТА ================= -->
+<div id="buildPanel" class="hidden">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div id="buildTabs"></div>
+      <button class="icon-btn" id="btnCloseBuild">✕</button>
+    </div>
+    <div id="buildList"></div>
+    <div class="sheet-foot">
+      <div id="buildHint">Выберите предмет</div>
+      <button class="mini-btn" id="btnEraseTool">🧹 Снос</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== РЕЖИМ РАЗМЕЩЕНИЯ ================= -->
+<div id="buildBar" class="hidden">
+  <span id="buildBarText">🛠 Постройка</span>
+  <button class="mini-btn" id="btnCancelBuild">Отмена</button>
+</div>
+
+<!-- ====================== ТОСТ ======================== -->
+<div id="toast"></div>
+
+<!-- ==================== ОВЕРЛЕИ ===================== -->
+<div id="startOverlay" class="overlay">
+  <div class="panel start">
+    <h1>🧟 Зомби-Песочница</h1>
+    <p class="lead">Строй убежище из подручных средств, собирай энергию и переживай ночные орды.</p>
+    <div class="start-cols">
+      <div class="start-left">
+        <div class="quick">
+          <span>🕹 Джойстик — ходьба</span>
+          <span>🛠 Крафт — постройки</span>
+          <span>⚔ Атака — бой</span>
+          <span>🌿 Собрать — ресурсы</span>
+        </div>
+        <button class="ghost link" id="btnStartHelp">📖 Как играть подробнее</button>
+        <div class="tiny">Установка на телефон: откройте ссылку в Chrome → «Добавить на главный экран».</div>
+      </div>
+      <div class="start-right">
+        <div class="cls-title">Выбери профессию — она даёт постоянный бонус</div>
+        <div class="cls-pick" id="classPick"></div>
+        <button class="cta" id="btnStart">Начать выживание</button>
+        <button class="ghost" id="btnContinue">Продолжить сохранение</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="menuOverlay" class="overlay hidden">
+  <div class="panel">
+    <h2>Меню</h2>
+    <div class="row"><button class="cta" id="btnResume">Продолжить</button></div>
+    <div class="row"><button class="ghost" id="btnSave">Сохранить</button></div>
+    <div class="row"><button class="ghost danger" id="btnReset">Новая игра</button></div>
+    <div class="row"><button class="ghost" id="btnMenuHelp">Как играть</button></div>
+    <div class="row"><button class="ghost" id="btnQuests">📋 Задания дня</button></div>
+    <div class="row"><button class="ghost" id="btnJournal">📜 Записки выживших</button></div>
+  </div>
+</div>
+
+<div id="helpOverlay" class="overlay hidden">
+  <div class="panel">
+    <h2>Как играть</h2>
+    <ul class="how">
+      <li><b>Ходить</b> — джойстик слева или тап по карте.</li>
+      <li><b>Атаковать</b> — ⚔: вблизи бьёт мечом, издалеку стреляет (нужны патроны).</li>
+      <li><b>Собирать</b> — 🌿: подбирает ресурсы рядом. Истощённые деревья, кусты и ящики <b>вырастают заново</b> — фарм бесконечный.</li>
+      <li><b>🔋 Электроника</b> — только из ящиков (город, промзона, болото). Ещё её делает <b>Разборщик</b>: 3 металла → 1 🔋 каждые 12 сек.</li>
+      <li><b>Есть</b> — тапни по чипу «Еда» справа внизу: +30 сытости. Ферма даёт еду сама каждые 5 сек.</li>
+      <li><b>Строить</b> — 🛠 → постройка → тап по карте; стены/двери — потянуть штрихом.</li>
+      <li><b>Чинить</b> — 🛠 → «Ремонт»: 1 дерево + 1 металл = +80 HP постройки.</li>
+      <li><b>Сносить</b> — 🛠 → «🧹 Снос»: вернёт половину ресурсов.</li>
+      <li><b>🛡</b> Броня: крафтится и надевается сразу, снижает входящий урон.</li>
+      <li><b>🛵</b> Скутер: крафтится в кузне, кнопка 🚲 вверху включает ход (ест дерево).</li>
+      <li><b>Энергия</b> — панели (день) + генератор (ночь) + аккумулятор. Постройки должны стоять вплотную, иначе сети разные.</li>
+      <li><b>📜 Записки</b> — по карте валяются листки бумаги: тап по находке — прочитаешь чужую историю. С каждой главой мир рассказывает всё больше. Найденное хранится в «Записях» в меню.</li>
+      <li><b>🪙 Монеты</b> — падают с зомби, дают задания; лишний лут продай в «Персонаже» (кнопка 💰 у предмета).</li>
+      <li><b>💰 Торговцы</b> — 🪙-точки на миникарте. Сплав и Изотоп покупаются только у них — это материалы топ-построек.</li>
+    </ul>
+    <button class="cta" id="btnCloseHelp">Понятно</button>
+  </div>
+</div>
+
+<div id="questsOverlay" class="overlay hidden">
+  <div class="panel">
+    <h2>📋 Задания дня</h2>
+    <div id="questList"></div>
+    <button class="cta" id="btnCloseQuests">Закрыть</button>
+  </div>
+</div>
+
+<!-- ==================== ПИСЬМО ==================== -->
+<div id="letterOverlay" class="overlay hidden">
+  <div class="paper">
+    <div class="paper-head">
+      <span class="paper-chapter" id="letterChapter"></span>
+      <span class="paper-date" id="letterDate"></span>
+    </div>
+    <h3 class="paper-title" id="letterTitle"></h3>
+    <div class="paper-body" id="letterText"></div>
+    <div class="paper-sign">
+      <span id="letterAuthor"></span>
+      <span class="paper-place" id="letterPlace"></span>
+    </div>
+    <button class="cta" id="btnCloseLetter">В архив</button>
+  </div>
+</div>
+
+<!-- ==================== ЖУРНАЛ ЗАПИСОК ==================== -->
+<div id="journalOverlay" class="overlay hidden">
+  <div class="panel">
+    <h2>📜 Записки выживших</h2>
+    <div class="tiny" id="journalStat">Найдено 0 из 16</div>
+    <div id="journalList"></div>
+    <button class="cta" id="btnCloseJournal">Закрыть</button>
+  </div>
+</div>
+
+<!-- ==================== ЭПИЛОГ ==================== -->
+<div id="finaleOverlay" class="overlay hidden">
+  <div class="paper">
+    <div class="paper-head">
+      <span class="paper-chapter">Эпилог</span>
+      <span class="paper-date" id="finaleDay"></span>
+    </div>
+    <h3 class="paper-title">Вакцина работает</h3>
+    <div class="paper-body" id="finaleText"></div>
+    <div class="finale-stats" id="finaleStats"></div>
+    <button class="cta" id="btnCloseFinale">Продолжить</button>
+  </div>
+</div>
+
+<!-- ==================== ПЕРСОНАЖ ==================== -->
+<div id="charOverlay" class="overlay hidden">
+  <div class="panel">
+    <h2>🧍 Персонаж</h2>
+    <div id="charStats" class="tiny"></div>
+    <div id="charSlots" class="eq-slots"></div>
+    <div class="tiny">Сумка (<span id="charBagN">0</span>/12):</div>
+    <div id="charBag"></div>
+    <button class="cta" id="btnCloseChar">Закрыть</button>
+  </div>
+</div>
+
+<!-- ==================== НАВЫКИ ==================== -->
+<div id="skillOverlay" class="overlay hidden">
+  <div class="panel">
+    <h2>🌳 Навыки</h2>
+    <div class="tiny">Свободные очки: <b id="skillPts">0</b></div>
+    <div id="skillTree" class="skill-tree"></div>
+    <button class="cta" id="btnCloseSkills">Закрыть</button>
+  </div>
+</div>
+
+<!-- ==================== ТОРГОВЛЯ (R3) ==================== -->
+<div id="tradeOverlay" class="overlay hidden">
+  <div class="panel">
+    <h2 id="tradeTitle">Торговец</h2>
+    <div class="tiny" id="tradeGold"></div>
+    <div id="tradeList"></div>
+    <button class="cta" id="btnCloseTrade">Закрыть</button>
+  </div>
+</div>
+
+<div id="overOverlay" class="overlay hidden">
+  <div class="panel">
+    <h1>☠ Вы погибли</h1>
+    <div id="overStats"></div>
+    <button class="cta" id="btnRestart">Начать заново</button>
+  </div>
+</div>
+
+<script src="art.js"></script>
+<script src="story.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
