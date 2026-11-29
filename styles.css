@@ -17,6 +17,10 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);
   font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;user-select:none;touch-action:none;overscroll-behavior:none}
+/* ВАЖНО: transform у #game не анимируем! Хит-зум сделан в матрице мира
+   (game.js: applyWorldZoom). CSS-transform на полноэкранном position:fixed
+   канвасе пересоздаёт композитный слой — на телефоне HUD (панель ресурсов,
+   джойстик, кнопки действий) пропадал на кадрах в момент килла. */
 canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:auto;will-change:transform;transform-origin:50% 50%}
 button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer}
 

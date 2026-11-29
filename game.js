@@ -2691,7 +2691,7 @@
     return out;
   }
 
-  function drawNight() {
+  function drawNight(z) {
     const n = nightAmount();
     if (n <= 0.02) return;
     const lw = lightCanvas.width, lh = lightCanvas.height;
@@ -2701,6 +2701,11 @@
     lctx.fillStyle = 'rgba(5,8,24,' + (0.66 * n).toFixed(3) + ')';
     lctx.fillRect(0, 0, lw, lh);
     lctx.globalCompositeOperation = 'destination-out';
+    /* дыры света едут вместе с миром: тот же зум, что и у картинки */
+    if (z > 1.001) {
+      const ax = (player.x - cam.x) * DPR, ay = (player.y - cam.y) * DPR;
+      lctx.setTransform(z, 0, 0, z, (1 - z) * ax, (1 - z) * ay);
+    }
     const hole = (wx, wy, r) => {
       const sx = (wx - cam.x) * DPR, sy = (wy - cam.y) * DPR, sr = r * DPR;
       const g = lctx.createRadialGradient(sx, sy, 0, sx, sy, sr);
@@ -2750,6 +2755,8 @@
     lctx.globalCompositeOperation = 'source-over';
     ctx.drawImage(lightCanvas, 0, 0, lw, lh, 0, 0, W, H);
     /* V: цветная подсветка источников (lighter) поверх ночной пелены */
+    ctx.save();
+    zoomScreen(ctx, z);
     ctx.globalCompositeOperation = 'lighter';
     for (const src of lightSources(n)) {
       const sx = src.x - cam.x, sy = src.y - cam.y;
@@ -2760,6 +2767,7 @@
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(sx, sy, src.r, 0, 6.2832); ctx.fill();
     }
+    ctx.restore();
     ctx.globalCompositeOperation = 'source-over';
   }
 
@@ -2854,15 +2862,41 @@
     return 0;
   }
 
+  /* ==================== ХИТ-ЗУМ (V9) ====================
+     Зум — часть матрицы мира, а НЕ CSS-transform на #game.
+     Причина: transform у полноэкранного position:fixed канваса пересоздаёт
+     композитный слой — на телефоне в момент килла HUD (панель ресурсов,
+     джойстик, кнопки действий) пропадал на 1–2 кадра.
+     Формула: экран = z*(мир - cam) + (1-z)*(игрок - cam) — игрок не смещается. */
+  function zoomNow() {
+    return state.hitZoom > 0 ? zoomCurve(1 - state.hitZoom / 0.2) : 1;
+  }
+  /* мировые координаты → экран (для блока мира) */
+  function applyWorldZoom(c, z) {
+    if (z <= 1.001) { c.translate(-cam.x, -cam.y); return; }
+    const ax = player.x - cam.x, ay = player.y - cam.y;
+    c.transform(z, 0, 0, z, -z * cam.x + (1 - z) * ax, -z * cam.y + (1 - z) * ay);
+  }
+  /* экранные координаты вида (мир - cam) → экран с зумом (для оверлеев) */
+  function zoomScreen(c, z) {
+    if (z <= 1.001) return;
+    const ax = player.x - cam.x, ay = player.y - cam.y;
+    c.transform(z, 0, 0, z, (1 - z) * ax, (1 - z) * ay);
+  }
+  /* экран (CSS px) → мир — обратное преобразование зума */
+  function screenToWorld(sx, sy, z) {
+    const ax = player.x - cam.x, ay = player.y - cam.y;
+    return { x: (sx - (1 - z) * ax) / z + cam.x, y: (sy - (1 - z) * ay) / z + cam.y };
+  }
+
   function render() {
-    const zl = state.hitZoom > 0 ? zoomCurve(1 - state.hitZoom / 0.2) : 1;   // V: hit-zoom — CSS transform
-    canvas.style.transform = zl > 1.001 ? 'scale(' + zl.toFixed(3) + ')' : '';
+    const z = zoomNow();   // V: hit-zoom — часть матрицы мира, DOM не трогаем
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.fillStyle = '#0b0f0d';
     ctx.fillRect(0, 0, W, H);
     const night = nightAmount();
     ctx.save();
-    ctx.translate(-cam.x, -cam.y);
+    applyWorldZoom(ctx, z);
     drawGround();
     drawDustLayer();
     drawDecals();        // V: лужи и гильзы — под сущностями
@@ -2877,7 +2911,11 @@
     ctx.restore();
     // облачные тени медленно плывут по земле
     ART.drawCloudShadows(ctx, cam.x, cam.y, W, H, state.t);
-    drawNight();
+    drawNight(z);
+    /* экранные подсказки/лут/костёр считают координаты как (мир - cam) —
+       применяем ту же формулу зума, что и к миру, иначе они отстанут от картинки */
+    ctx.save();
+    zoomScreen(ctx, z);
     drawLoot();
     // турель-дрон (R2) — экранные координаты с вычетом камеры
     if (state.drone) {
@@ -2895,6 +2933,7 @@
         ART.drawCampfire(ctx, mfx, mfy, state.t);
       }
     }
+    ctx.restore();
     // птицы над миром (в дождь и туман прячутся)
     if (weatherAmt('rain') < 0.3 && weatherAmt('fog') < 0.5) ART.drawBirds(ctx, W, H, state.t, isNight());
     // атмосфера: закатная заливка, ночная дымка, погодные тинты, виньетка
@@ -3215,9 +3254,8 @@
 
   function worldCell(e) {
     const rect = canvas.getBoundingClientRect();
-    const wx = (e.clientX - rect.left) + cam.x;
-    const wy = (e.clientY - rect.top) + cam.y;
-    return { x: Math.floor(wx / TILE), y: Math.floor(wy / TILE), wx, wy };
+    const w = screenToWorld(e.clientX - rect.left, e.clientY - rect.top, zoomNow());
+    return { x: Math.floor(w.x / TILE), y: Math.floor(w.y / TILE), wx: w.x, wy: w.y };
   }
 
   function setupCanvas() {
@@ -3656,6 +3694,7 @@
     attack, addCasing,   // V3: стрельба, гильзы
     hitStopScale,   // V4: hit-stop
     grainShift, grainAlpha, zoomCurve,   // V9: кино-слой
+    zoomNow, applyWorldZoom, zoomScreen, screenToWorld,   // V10: хит-zoom в матрице мира (без CSS-transform)
     inCone, flashlightOn,   // V5: фонарик
     spotAng, spotSlowFactor,   // V6: прожектор
     flick, lightSources, sunDir,   // V7: мерцание, цветной свет, тени
