@@ -1090,8 +1090,10 @@
     const lean = (type === 'runner' ? 0.22 : type === 'brute' ? -0.08 : 0.1) + lunge * 0.38;   // V: выпад наклоняет вперёд
 
     if (!dead) softShadow(ctx, x + 2 * s, y + 3 * s, 11 * s, 5 * s, 0.34);
-    ctx.save();
     if (squash) {   // V: сплющивание вокруг ног + микросдвиг от направления удара
+      // save строго внутри if: раньше save был безусловным, а restore — только при squash,
+      // каждый кадр с живым зомби утекал state и ломал матрицу миникарты/HUD
+      ctx.save();
       const mx = x + Math.cos(o.hitDir || 0) * 2, my = y + Math.sin(o.hitDir || 0) * 2;
       ctx.translate(mx, my); ctx.scale(1.08, 0.92); ctx.translate(-mx, -my);
     }
