@@ -2525,6 +2525,24 @@
       ctx.globalAlpha = 0.35;
       ART.ell(ctx, lx, ly - 4, pulse + 3, pulse + 3, l.def.col);
       ctx.globalAlpha = 1;
+      // вертикальный луч цветом редкости (виден с расстояния)
+      ctx.fillStyle = l.def.col;
+      ctx.globalAlpha = 0.25;
+      ctx.fillRect(lx - 1.5, ly - 28, 3, 24);
+      ctx.globalAlpha = 1;
+      // плашка с именем и подсказкой — когда игрок в радиусе подбора
+      const pr = pickupRadius();
+      if (dist(lx, ly, player.x - cam.x, player.y - cam.y) < pr) {
+        const bob = Math.sin(state.t * 2.4) * 2;
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 11px system-ui';
+        ctx.fillStyle = l.def.col;
+        ctx.fillText(l.def.name, lx, ly - 34 + bob);
+        ctx.font = '10px system-ui';
+        ctx.fillStyle = '#fff';
+        ctx.fillText('подобрать', lx, ly - 22 + bob);
+        ctx.textAlign = 'left';
+      }
     }
   }
 
@@ -3003,7 +3021,11 @@
     dom.dayLabel.textContent = 'День ' + state.day + weatherLabel();
     dom.waveLabel.textContent = 'Волна ' + state.wave;
     dom.killLabel.textContent = '☠ ' + state.kills;
-    if (dom.levelLabel) dom.levelLabel.textContent = '⭐ ' + state.level + (state.sp > 0 ? ' +' + state.sp : '');
+    if (dom.levelLabel) dom.levelLabel.textContent = '⭐ ' + state.level + ' · Навыки' + (state.sp > 0 ? ' +' + state.sp : '');
+    if (dom.levelLabel) {
+      if (state.sp > 0) dom.levelLabel.classList.add('flash');
+      else dom.levelLabel.classList.remove('flash');
+    }
     if (dom.classLabel) dom.classLabel.textContent = CLASSES[state.cls].i + ' ' + CLASSES[state.cls].n;
     const reg = regionAt(Math.floor(player.x / TILE), Math.floor(player.y / TILE));
     state.region = reg;
