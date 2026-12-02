@@ -44,11 +44,15 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 .icon-btn:active{background:#223029;transform:scale(.94)}
 .icon-btn.on{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 1px rgba(126,224,129,.35) inset,0 0 14px rgba(126,224,129,.25)}
 
-#infoBar{position:absolute;top:calc(var(--safe-t) + 50px);left:8px;right:8px;display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+/* левая колонка HUD: инфобар и полосы в потоке — переносы чипов не наезжают на метры */
+#hudRow{position:absolute;top:calc(var(--safe-t) + 50px);left:8px;right:8px;
+  display:flex;gap:8px;align-items:flex-start}
+#hudLeft{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:8px}
+#infoBar{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
 .chip.sm{font-size:11px;padding:3px 9px;font-weight:700;letter-spacing:.15px}
 .hidden{display:none !important}
 
-#meters{position:absolute;top:calc(var(--safe-t) + 82px);left:8px;display:flex;flex-direction:column;gap:6px;width:min(46vw,232px)}
+#meters{display:flex;flex-direction:column;gap:6px;width:min(46vw,232px)}
 .meter{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 9px 7px;
   box-shadow:0 4px 14px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.04)}
 .meter-row{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:4px;letter-spacing:.2px}
@@ -63,7 +67,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   background:rgba(20,28,22,0.9);border:1px solid #4a5a4e;color:#e6eee6;
   padding:9px 15px;border-radius:14px;font-size:14px;pointer-events:none;max-width:84vw;text-align:center}
 
-#invBar{position:absolute;top:calc(var(--safe-t) + 82px);right:8px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+#invBar{display:flex;flex-direction:column;gap:5px;align-items:flex-end;flex:0 0 auto}
 .res{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:5px 9px;font-size:12px;font-weight:800;
   display:flex;gap:6px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.04);
   font-variant-numeric:tabular-nums;transition:border-color .15s ease}

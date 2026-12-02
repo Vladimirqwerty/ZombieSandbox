@@ -34,17 +34,19 @@
     </div>
   </div>
 
-  <div id="infoBar">
-    <span class="chip sm" id="levelLabel">⭐ 1</span>
-    <span class="chip sm" id="classLabel">🧑 Выживший</span>
-    <span class="chip sm" id="regionLabel">📍 Руины города</span>
-    <span class="chip sm hidden" id="petLabel"></span>
-    <span class="chip sm hidden" id="armorLabel"></span>
-    <button class="chip sm tappable" id="noteChip" title="Записки выживших">📜 0/16</button>
-    <button class="chip sm tappable" id="btnChar" title="Персонаж">🧍 Инвентарь</button>
-  </div>
+  <div id="hudRow">
+   <div id="hudLeft">
+    <div id="infoBar">
+      <span class="chip sm" id="levelLabel">⭐ 1</span>
+      <span class="chip sm" id="classLabel">🧑 Выживший</span>
+      <span class="chip sm" id="regionLabel">📍 Руины города</span>
+      <span class="chip sm hidden" id="petLabel"></span>
+      <span class="chip sm hidden" id="armorLabel"></span>
+      <button class="chip sm tappable" id="noteChip" title="Записки выживших">📜 0/16</button>
+      <button class="chip sm tappable" id="btnChar" title="Персонаж">🧍 Инвентарь</button>
+    </div>
 
-  <div id="meters">
+    <div id="meters">
     <div class="meter">
       <div class="meter-row"><span>❤ Здоровье</span><span id="hpText">100</span></div>
       <div class="bar"><i id="hpFill" style="width:100%"></i></div>
@@ -57,10 +59,10 @@
       <div class="meter-row"><span>⚡</span><span id="powerText">0 / 0</span></div>
       <div class="bar"><i id="powerFill" class="power" style="width:0%"></i></div>
     </div>
+   </div>
+   <div id="invBar"></div>
   </div>
   <div id="tutHint" class="hidden"></div>
-
-  <div id="invBar"></div>
 </div>
 
 <!-- ==================== УПРАВЛЕНИЕ ==================== -->
@@ -218,7 +220,7 @@
     <h2>🧍 Персонаж</h2>
     <div id="charStats" class="tiny"></div>
     <div id="charSlots" class="eq-slots"></div>
-    <div class="tiny">Сумка (<span id="charBagN">0</span>/12):</div>
+    <div class="tiny">Сумка (<span id="charBagN">0</span>/<span id="charBagCap">12</span>):</div>
     <div id="charBag"></div>
     <button class="cta" id="btnCloseChar">Закрыть</button>
   </div>
@@ -228,7 +230,10 @@
 <div id="skillOverlay" class="overlay hidden">
   <div class="panel">
     <h2>🌳 Навыки</h2>
-    <div class="tiny">Свободные очки: <b id="skillPts">0</b></div>
+    <div class="tiny">Свободные очки: <b id="skillPts">0</b> · очки черт: <b id="traitPts">0</b></div>
+    <div id="traitList" class="skill-tree"></div>
+    <div class="tiny" style="margin-top:6px">Перки кампании</div>
+    <div id="perkList" class="skill-tree"></div>
     <div id="skillTree" class="skill-tree"></div>
     <button class="cta" id="btnCloseSkills">Закрыть</button>
   </div>
