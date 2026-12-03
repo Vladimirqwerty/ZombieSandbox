@@ -419,90 +419,20 @@
         break;
       }
       case 'car_wreck': {
-        // разбитая легковушка, врезавшаяся в дерево: смятый капот, треснувшее лобовое,
-        // отлетевшее колесо, осколки — и дерево удара позади
-        const cxw = x + TILE * 0.5, cyw = y + TILE * 0.5;
-        softShadow(ctx, x + TILE * 0.5, y + TILE * 0.98, TILE * 0.62, TILE * 0.22, 0.42);
-        // --- дерево удара (справа-сзади от смятого носа) ---
-        const trX = cxw + TILE * 0.66, trBaseY = cyw + TILE * 0.14, trTopY = cyw - TILE * 0.72;
-        ctx.fillStyle = '#5d4a33';                                  // ствол
-        ctx.beginPath();
-        ctx.moveTo(trX - TILE * 0.07, trBaseY);
-        ctx.quadraticCurveTo(trX - TILE * 0.10, trBaseY - TILE * 0.42, trX - TILE * 0.04, trTopY);
-        ctx.lineTo(trX + TILE * 0.08, trTopY);
-        ctx.quadraticCurveTo(trX + TILE * 0.12, trBaseY - TILE * 0.40, trX + TILE * 0.08, trBaseY);
-        ctx.closePath(); ctx.fill();
-        ctx.fillStyle = 'rgba(60,40,25,.5)';                        // ссадина на стволе от удара
-        ell(ctx, trX - TILE * 0.02, trBaseY - TILE * 0.22, TILE * 0.05, TILE * 0.16, '#7a5a3a');
-        ctx.fillStyle = '#3f5b38';                                  // крона
-        ell(ctx, trX, trTopY - TILE * 0.18, TILE * 0.30, TILE * 0.22, '#3f5b38');
-        ell(ctx, trX - TILE * 0.18, trTopY - TILE * 0.04, TILE * 0.19, TILE * 0.15, '#46653f');
-        ell(ctx, trX + TILE * 0.16, trTopY - TILE * 0.06, TILE * 0.17, TILE * 0.14, '#355030');
-        ell(ctx, trX - TILE * 0.02, trTopY - TILE * 0.30, TILE * 0.15, TILE * 0.12, '#46653f');
-        // сломанная ветка свисает над смятым капотом
-        ctx.strokeStyle = '#5d4a33'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(trX - TILE * 0.05, trTopY + TILE * 0.08);
-        ctx.quadraticCurveTo(trX - TILE * 0.3, trTopY - TILE * 0.02, cxw + TILE * 0.05, cyw - TILE * 0.30);
+        // остов машины: помятый корпус, треснувшее стекло, вмятина, просевший угол (дом теперь — это он)
+        softShadow(ctx, x + TILE * 0.5, y + TILE * 0.98, TILE * 0.52, TILE * 0.2, 0.4);
+        const bx = x - TILE * 0.12, by = y + TILE * 0.18, bw = TILE * 1.24, bh = TILE * 0.62;
+        rect(ctx, bx, by, bw, bh * 0.55, '#4a4f52');                       // крыша/корпус
+        rect(ctx, bx, by + bh * 0.55, bw, bh * 0.45, '#3a3f42');           // нижняя грань
+        rect(ctx, bx + bw * 0.18, by + 3, bw * 0.5, bh * 0.55 - 6, '#2c3236');   // кабина (тёмное стекло)
+        ctx.strokeStyle = '#9fb2b8'; ctx.lineWidth = 1.5;
+        ctx.beginPath();                                                   // трещина лобового
+        ctx.moveTo(bx + bw * 0.3, by + 5); ctx.lineTo(bx + bw * 0.42, by + bh * 0.55 - 3); ctx.lineTo(bx + bw * 0.5, by + 8);
         ctx.stroke();
-        ctx.fillStyle = '#46653f';
-        ell(ctx, cxw + TILE * 0.06, cyw - TILE * 0.32, TILE * 0.08, TILE * 0.06, '#46653f');
-        // --- кузов: перекошен, нос вмят в дерево ---
-        const bx = x - TILE * 0.14, by = y + TILE * 0.22, bw = TILE * 1.26, bh = TILE * 0.58;
-        // нижняя тень кузова
-        rect(ctx, bx + 2, by + bh * 0.62, bw - 4, bh * 0.38, '#2e3336');
-        // корпус: крыша смещена назад (нос подмят)
-        ctx.fillStyle = '#a8443c';                                  // цвет кузова — тёмно-красный седан
-        ctx.beginPath();
-        ctx.moveTo(bx + 2, by + bh);                                // задний низ
-        ctx.lineTo(bx + 2, by + bh * 0.62);                         // задняя стойка
-        ctx.quadraticCurveTo(bx + bw * 0.28, by + bh * 0.42, bx + bw * 0.38, by + bh * 0.40);  // крыша
-        ctx.quadraticCurveTo(bx + bw * 0.62, by + bh * 0.46, bx + bw * 0.72, by + bh * 0.30);  // смятый капот — линия уходит вниз
-        ctx.lineTo(bx + bw - 4, by + bh * 0.52);                    // смятый нос (приподнят к дереву)
-        ctx.lineTo(bx + bw - 4, by + bh);
-        ctx.closePath(); ctx.fill();
-        // блик по крыше
-        ctx.strokeStyle = '#c56a5f'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(bx + bw * 0.14, by + bh * 0.55); ctx.quadraticCurveTo(bx + bw * 0.4, by + bh * 0.38, bx + bw * 0.55, by + bh * 0.44); ctx.stroke();
-        // лобовое стекло — треснувшее (сетка)
-        ctx.fillStyle = '#20262b';
-        ctx.beginPath();
-        ctx.moveTo(bx + bw * 0.30, by + bh * 0.44);
-        ctx.lineTo(bx + bw * 0.56, by + bh * 0.42);
-        ctx.lineTo(bx + bw * 0.52, by + bh * 0.62);
-        ctx.lineTo(bx + bw * 0.26, by + bh * 0.62);
-        ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = '#9fb2b8'; ctx.lineWidth = 1;
-        for (let i = 0; i < 4; i++) {                               // трещины-лучи
-          const a = 0.6 + i * 0.5;
-          ctx.beginPath(); ctx.moveTo(bx + bw * 0.42, by + bh * 0.52);
-          ctx.lineTo(bx + bw * 0.42 + Math.cos(a) * TILE * 0.09, by + bh * 0.52 + Math.sin(a) * TILE * 0.06);
-          ctx.stroke();
-        }
-        // вмятины на капоте/крыле
-        ctx.fillStyle = '#7e352e';
-        ell(ctx, bx + bw * 0.78, by + bh * 0.42, bw * 0.07, bh * 0.16, '#7e352e');
-        ell(ctx, bx + bw * 0.68, by + bh * 0.66, bw * 0.05, bh * 0.10, '#6d2f28');
-        // открытая дверь водителя (выбил её после удара)
-        ctx.fillStyle = '#8a3a33';
-        ctx.beginPath();
-        ctx.moveTo(bx + bw * 0.22, by + bh * 0.62);
-        ctx.lineTo(bx + bw * 0.10, by + bh * 1.12);                 // распахнута вниз-влево
-        ctx.lineTo(bx + bw * 0.30, by + bh * 1.12);
-        ctx.lineTo(bx + bw * 0.34, by + bh * 0.64);
-        ctx.closePath(); ctx.fill();
-        // колёса: переднее отлетело
-        ell(ctx, bx + bw * 0.86, by + bh + 1, TILE * 0.10, TILE * 0.06, '#20262a');
-        ell(ctx, bx + bw * 0.18, by + bh, TILE * 0.10, TILE * 0.06, '#20262a');
-        ell(ctx, bx + bw * 1.06, by + bh * 0.78, TILE * 0.11, TILE * 0.07, '#1c2226');   // отлетевшее колесо
-        ell(ctx, bx + bw * 1.06, by + bh * 0.78, TILE * 0.045, TILE * 0.03, '#3a4046');  // диск
-        // осколки стекла на асфальте
-        ctx.fillStyle = 'rgba(159,178,184,.8)';
-        for (let i = 0; i < 7; i++) {
-          const sx2 = bx + bw * 0.5 + Math.sin(i * 2.7) * bw * 0.3, sy2 = by + bh + 3 + Math.cos(i * 1.9) * 5;
-          ctx.fillRect(sx2, sy2, 2, 2);
-        }
-        // потёки масла
-        ell(ctx, bx + bw * 0.6, by + bh + 6, 10, 3.4, 'rgba(20,24,26,.55)');
+        ell(ctx, bx + bw * 0.68, by + bh * 0.3, bw * 0.05, bh * 0.22, '#22272b');  // вмятина
+        ell(ctx, bx + bw * 0.12, by + bh, TILE * 0.1, TILE * 0.05, '#20262a');     // просевший угол (колесо нет)
+        ell(ctx, bx + bw * 0.88, by + bh - 1, TILE * 0.09, TILE * 0.05, '#20262a'); // заднее колесо
+        rect(ctx, bx + bw * 0.06, by + bh * 0.55, bw * 0.06, bh * 0.35, '#3a3f42');
         break;
       }
       case 'trap': {
@@ -1694,36 +1624,12 @@
     ctx.fillText(PRO_EMOJI[kind] || '❓', x, y - 4 + bob);
   }
   function drawLazarusSit(ctx, x, y, t) {
-    // сидящий человек после удара: лужа, тело в халате, голова, вытянутая нога, рука — не «кокон»
-    const bob = Math.sin(t * 2.2) * 0.8;                     // едва заметное дыхание
-    ell(ctx, x + 3, y + 12, 15, 6, '#5a1e18');               // лужа крови
-    ell(ctx, x + 8, y + 13, 7, 3, '#7a2c22');                // потёк крови от ноги
-    // вытянутая нога (раненая) — от таза в сторону
-    ctx.fillStyle = '#4a5568';                               // штанина
-    ctx.beginPath(); ctx.ellipse(x + 11, y + 7 + bob, 12, 3.6, -0.25, 0, 7); ctx.fill();
-    ctx.fillStyle = '#3d4449';                               // ботинок
-    ell(ctx, x + 22, y + 4 + bob, 4, 3, '#3d4449');
-    // корпус в халате — наклонён вперёд
-    ctx.fillStyle = '#dfe6df';
-    ctx.beginPath(); ctx.moveTo(x - 8, y + 8 + bob);         // низ спины
-    ctx.quadraticCurveTo(x - 10, y - 10 + bob, x + 2, y - 13 + bob);   // спина вверх к плечам
-    ctx.quadraticCurveTo(x + 9, y - 11 + bob, x + 8, y + 6 + bob);     // грудь вниз
-    ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#c9d3cc';                               // тень на халате
-    ctx.beginPath(); ctx.moveTo(x - 4, y + 6 + bob);
-    ctx.quadraticCurveTo(x - 5, y - 8 + bob, x + 1, y - 10 + bob);
-    ctx.quadraticCurveTo(x + 4, y - 4 + bob, x + 4, y + 6 + bob);
-    ctx.closePath(); ctx.fill();
-    // рука — держится за ногу
-    ctx.fillStyle = '#c99b72';
-    ctx.beginPath(); ctx.ellipse(x + 6, y + 1 + bob, 7, 2.6, -0.5, 0, 7); ctx.fill();
-    // голова: лицо + волосы, смотрит на игрока (вверх-влево)
-    ell(ctx, x - 4, y - 18 + bob, 5.2, 5.2, '#c99b72');
-    ell(ctx, x - 6, y - 20 + bob, 3.4, 2.4, '#6d6158');      // волосы
-    ell(ctx, x - 5.5, y - 17.5 + bob, 0.9, 0.9, '#3a3128');  // глаз
-    // стон-индикатор
-    const g = .5 + .5 * Math.sin(t * 3);
-    ctx.globalAlpha = .25 + .25 * g; ell(ctx, x - 4, y - 32 + bob, 4, 4, '#e4635a'); ctx.globalAlpha = 1;
+    ell(ctx, x, y + 8, 13, 5, '#5a1e18');            // лужа
+    ell(ctx, x, y - 6, 7, 10, '#dfe6df');            // халат
+    ell(ctx, x, y - 17, 5, 5, '#c99b72');            // голова
+    ell(ctx, x + 7, y + 2, 6, 3, '#4a5568');         // сложенные ноги
+    const g = .5 + .5 * Math.sin(t * 3);             // пульс стона
+    ctx.globalAlpha = .25 + .25 * g; ell(ctx, x, y - 30, 4, 4, '#e4635a'); ctx.globalAlpha = 1;
   }
 
   window.ART = {
