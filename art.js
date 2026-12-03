@@ -418,23 +418,6 @@
         ell(ctx, x + TILE * 0.76, y + TILE * 0.5, 2.6, 2.6, '#e3c96b');
         break;
       }
-      case 'car_wreck': {
-        // остов машины: помятый корпус, треснувшее стекло, вмятина, просевший угол (дом теперь — это он)
-        softShadow(ctx, x + TILE * 0.5, y + TILE * 0.98, TILE * 0.52, TILE * 0.2, 0.4);
-        const bx = x - TILE * 0.12, by = y + TILE * 0.18, bw = TILE * 1.24, bh = TILE * 0.62;
-        rect(ctx, bx, by, bw, bh * 0.55, '#4a4f52');                       // крыша/корпус
-        rect(ctx, bx, by + bh * 0.55, bw, bh * 0.45, '#3a3f42');           // нижняя грань
-        rect(ctx, bx + bw * 0.18, by + 3, bw * 0.5, bh * 0.55 - 6, '#2c3236');   // кабина (тёмное стекло)
-        ctx.strokeStyle = '#9fb2b8'; ctx.lineWidth = 1.5;
-        ctx.beginPath();                                                   // трещина лобового
-        ctx.moveTo(bx + bw * 0.3, by + 5); ctx.lineTo(bx + bw * 0.42, by + bh * 0.55 - 3); ctx.lineTo(bx + bw * 0.5, by + 8);
-        ctx.stroke();
-        ell(ctx, bx + bw * 0.68, by + bh * 0.3, bw * 0.05, bh * 0.22, '#22272b');  // вмятина
-        ell(ctx, bx + bw * 0.12, by + bh, TILE * 0.1, TILE * 0.05, '#20262a');     // просевший угол (колесо нет)
-        ell(ctx, bx + bw * 0.88, by + bh - 1, TILE * 0.09, TILE * 0.05, '#20262a'); // заднее колесо
-        rect(ctx, bx + bw * 0.06, by + bh * 0.55, bw * 0.06, bh * 0.35, '#3a3f42');
-        break;
-      }
       case 'trap': {
         ell(ctx, x + TILE / 2, y + TILE / 2, TILE * 0.34, TILE * 0.3, 'rgba(18,16,20,0.75)');
         ctx.strokeStyle = '#c86adf'; ctx.lineWidth = 2;
@@ -1609,33 +1592,10 @@
     ctx.restore();
   }
 
-  /* ==================== ПРОЛОГ: пропсы (тапаемые объекты) ==================== */
-  const PRO_EMOJI = { radio: '📻', phone: '📱', pass: '🪪', case: '🧰', glove: '📦', door: '🚪', lazarus: '🧍', lazCase: '🧳', lazSaved: '🧍' };
-  function drawProp(ctx, x, y, kind, o) {
-    const t = (o && o.time) || 0;
-    const bob = Math.sin(t * 2) * 2;
-    ell(ctx, x, y + 7, 9, 4, 'rgba(0,0,0,.35)');
-    if (o && o.glow) {
-      ctx.globalAlpha = .5; ell(ctx, x, y - 4, 16, 16, 'rgba(126,224,129,.18)'); ctx.globalAlpha = 1;
-    }
-    if (kind === 'lazarus') { drawLazarusSit(ctx, x, y, t); return; }
-    ctx.font = '18px sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(PRO_EMOJI[kind] || '❓', x, y - 4 + bob);
-  }
-  function drawLazarusSit(ctx, x, y, t) {
-    ell(ctx, x, y + 8, 13, 5, '#5a1e18');            // лужа
-    ell(ctx, x, y - 6, 7, 10, '#dfe6df');            // халат
-    ell(ctx, x, y - 17, 5, 5, '#c99b72');            // голова
-    ell(ctx, x + 7, y + 2, 6, 3, '#4a5568');         // сложенные ноги
-    const g = .5 + .5 * Math.sin(t * 3);             // пульс стона
-    ctx.globalAlpha = .25 + .25 * g; ell(ctx, x, y - 30, 4, 4, '#e4635a'); ctx.globalAlpha = 1;
-  }
-
   window.ART = {
     shade, mix, roundRect, ell, rect, softShadow, box, woodPlanks, metalPlate,
     paintGround, drawStruct, drawHuman, drawZombie, drawPet, drawIcon, drawMotes, grade,
-    drawPile, drawRock, drawBike, drawNote, drawCampfire, drawProp,
+    drawPile, drawRock, drawBike, drawNote, drawCampfire,
     windAt, drawCloudShadows, drawBirds, drawLeaf, drawDust, drawWeather
   };
 })();

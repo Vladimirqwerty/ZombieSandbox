@@ -45,8 +45,6 @@
                   d: 'Прочность 900. Нужен 🔩 Сплав — его продаёт мародёр в руинах города.' },
     door:       { n: 'Дверь', cat: 'walls', cost: { wood: 8, scrap: 5 }, hp: 190, solid: 1, req: 'bench',
                   d: 'Проём в стене. Закрой его — и ночь станет легче.' },
-    car_wreck:  { n: 'Остов машины', cat: 'walls', cost: {}, hp: 1200, solid: 1, hidden: 1,
-                  d: 'Твой дом теперь. Хаб стадий: Остов → Каркас → На колёсах → Броневик.' },
     trap:       { n: 'Ловушка', cat: 'def', cost: { scrap: 6 }, hp: 80, req: 'forge',
                   d: 'Жжёт зомби, которые на неё наступают. Энергия не нужна.' },
     turret:     { n: 'Турель', cat: 'def', cost: { scrap: 16, elec: 10 }, hp: 170, solid: 1, power: -6, req: 'power_st',
@@ -123,21 +121,6 @@
                  bonus: 'Урон оружия и турелей +30%' },
     medic:    { n: 'Медик', i: '💊', d: 'Держится в бою дольше всех.',
                  bonus: 'Регенерация +60%, аптечка дешевле на 30%' }
-  };
-
-  /* ==================== ХАРАКТЕРИСТИКИ (этап1) ====================
-     5 черт поверх классов. За уровень: +1 очко навыка (sp) и +1 очко черты (tp).
-     Влияние — множители в точках применения (strMul/perLootMul/chaMul/intMul, этап1/2). */
-  const TRAIT_KEYS = ['STR', 'PER', 'END', 'CHA', 'INT'];
-  const TRAIT_MAX = 10, MAX_LEVEL = 30;
-  const TRAIT_STEP = { STR: 0.04, PER: 0.08, CHA: 0.05, INT: 0.05 };   // этап1/2: доля за ступень сверх 1
-  const CHA_CAP = 0.2;   // потолок скидки харизмы
-  const TRAITS = {
-    STR: { n: 'Сила', i: '💪', d: 'Урон в ближнем бою (+4%/ступень)' },
-    PER:  { n: 'Восприятие', i: '👁', d: 'Шанс лута с трупов и куч (+8%/ступень)' },
-    END:  { n: 'Выносливость', i: '🫀', d: '+10 макс. HP за ступень' },
-    CHA:  { n: 'Харизма', i: '🗣', d: 'Цены у торговцев (−5%/ступень, макс −20%)' },
-    INT:  { n: 'Интеллект', i: '🧠', d: 'Скорость разборщика (+5%/ступень), лаборатория' }
   };
 
   /* ==================== ПИТОМЦЫ (Pets) ==================== */
@@ -232,20 +215,19 @@
   /* ==================== DOM ==================== */
   const dom = {};
   ['game', 'dayLabel', 'waveLabel', 'killLabel', 'hpFill', 'hpText', 'foodFill', 'foodText',
-   'powerText', 'powerFill', 'invBar', 'joy', 'joyKnob', 'btnCraft', 'btnHarvest', 'btnAttack', 'hpMeter',
+   'powerText', 'powerFill', 'invBar', 'joy', 'joyKnob', 'btnCraft', 'btnHarvest', 'btnAttack',
    'btnCloseBuild', 'btnEraseTool', 'buildPanel', 'buildTabs', 'buildList', 'buildHint', 'toast',
    'startOverlay', 'menuOverlay', 'helpOverlay', 'overOverlay', 'overStats', 'btnStart', 'btnContinue',
    'btnStartHelp', 'btnResume', 'btnSave', 'btnReset', 'btnMenuHelp', 'btnCloseHelp', 'btnRestart', 'btnMenu',
    'btnHelp', 'btnSound', 'buildBar', 'buildBarText', 'btnCancelBuild',
-   'levelLabel', 'classLabel', 'regionLabel', 'petLabel', 'armorLabel', 'btnBike', 'stabChip',
+   'levelLabel', 'classLabel', 'regionLabel', 'petLabel', 'armorLabel', 'btnBike',
    'questList', 'classPick', 'btnQuests', 'btnCloseQuests', 'questsOverlay', 'meters',
    'noteChip', 'btnJournal', 'journalOverlay', 'journalList', 'journalStat', 'btnCloseJournal',
    'letterOverlay', 'letterChapter', 'letterDate', 'letterTitle', 'letterText', 'letterAuthor',
    'letterPlace', 'btnCloseLetter', 'finaleOverlay', 'finaleDay', 'finaleText', 'finaleStats',
-   'proOverlay', 'proChapter', 'proDate', 'proTitle', 'proText', 'proChoices',
-   'btnCloseFinale', 'charOverlay', 'charStats', 'charSlots', 'charBag', 'charBagN', 'charBagCap', 'btnChar',
+   'btnCloseFinale', 'charOverlay', 'charStats', 'charSlots', 'charBag', 'charBagN', 'btnChar',
    'btnCloseChar', 'skillsBar', 'skDash', 'skHeal', 'skDrone', 'skillOverlay', 'skillTree',
-   'skillPts', 'btnCloseSkills', 'traitList', 'traitPts', 'perkList',
+   'skillPts', 'btnCloseSkills', 'tutHint',
    'tradeOverlay', 'tradeTitle', 'tradeGold', 'tradeList', 'btnCloseTrade'].forEach(id => { const e = $(id); if (e) dom[id] = e; });
 
   const canvas = dom.game;
@@ -290,18 +272,13 @@
     radio: false,          // рация построена
     meet: null,            // точка встречи с выжившими { cx, cy }
     met: false,
+    tut: 0,                // туториал: 0..4 (4 = пройден)
     equip: { weapon: null, armor: null, trinket: null },  // R1: надетый лут
     bag: [],               // снятый/найденный лут (кап 12)
     loot: [],              // лут, лежащий на земле ({ id, x, y, def })
     lootN: 0,              // счётчик роллов лута — детерминизм для мультиплеера
     sp: 0,                 // R2: очки навыков (+1 за уровень)
     skills: { combat: 0, survival: 0, tech: 0 },  // R2: купленные узлы веток (линейно)
-    traits: { STR: 1, PER: 1, END: 1, CHA: 1, INT: 1 },   // этап1: характеристики кампании
-    tp: 0,                 // этап1: очки черт (+1 за уровень)
-    perks: {},             // этап1: кампанейные перки (id -> true)
-    campaign: {},          // этап1: флаги кампании (lazarus_saved и т.п.)
-    props: [],             // этап2: тапаемые объекты пролога {id,x,y,kind,used}
-    npcs: [],              // этап1: спасённые NPC на базе (наполнение — этап 3 кампании)
     abcd: { dash: 0, heal: 0, drone: 0 },  // R2: КД активных умений
     energyDebt: 0,         // R2: ⚡, потраченное умениями за тик — списывается с батарей в updatePower
     drone: null,           // R2: турель-дрон { a, t, fireT, x, y }
@@ -324,13 +301,6 @@
     return Math.floor(((state.day - 1) * CYCLE + state.time) / (CYCLE / 2));
   }
   function updateWeather(dt) {
-    const forced = prologueActive() && state.campaign.prologue.scene < 2 ? 'rain' : null;
-    state.__weatherForced = forced;
-    if (forced) {
-      if (weather.cur !== forced) { weather.prev = weather.cur; weather.cur = forced; weather.fade = 0; }
-      if (weather.fade < 1) weather.fade = Math.min(1, weather.fade + dt / 5);
-      return;
-    }
     const seg = segNow();
     if (seg !== weather.seg) {
       weather.seg = seg;
@@ -377,8 +347,8 @@
   /* ==================== ЛУТ (R1) ====================
      Детерминированная генерация: сид мира + номер ролла (lootN в сейве).
      Слоты: weapon(melee/pistol/rifle) / armor / trinket. Редкости: 0..3. */
-  const RARITY_NAMES = ['обычное', 'улучшенное', 'продвинутое', 'элитное', 'легендарное'];   // этап1/4: 5 ступеней
-  const RARITY_COL = ['#b8c2bc', '#7ec96a', '#5aa7e0', '#b07ae0', '#f0a24a'];
+  const RARITY_NAMES = ['обычный', 'необычный', 'редкий', 'легендарный'];
+  const RARITY_COL = ['#b8c2bc', '#7ec96a', '#5aa7e0', '#f0a24a'];
   const LOOT_BASES = {
     melee:   [{ n: 'Дубина', g: 'f', dmg: 40 }, { n: 'Топор', g: 'm', dmg: 46 }, { n: 'Мачете', g: 'n', dmg: 52 }],
     pistol:  [{ n: 'Пистолет', g: 'm', dmg: 30 }, { n: 'Обрез', g: 'm', dmg: 38 }],
@@ -388,28 +358,24 @@
   };
   const LOOT_QUAL = { m: ['Ржавый', 'Походный', 'Штурмовой', 'Офицерский'], f: ['Ржавая', 'Походная', 'Штурмовая', 'Офицерская'], n: ['Ржавое', 'Походное', 'Штурмовое', 'Офицерское'] };
   const LOOT_SUFF = ['мародёра', 'снайпера', 'сапёра', 'патруля', 'невидимки', 'танка'];
-  const BAG_CAP = 12;      // базовая ёмкость сумки лута (pickLoot/takeOff)
-  function bagCap() {      // этап1/4: Логист (легендарная броня) расширяет сумку на 6 слотов (+50% «веса»)
-    return BAG_CAP + (state.equip.armor && state.equip.armor.legPerk === 'logist' ? 6 : 0);
-  }
+  const BAG_CAP = 12;      // ёмкость сумки лута (pickLoot/takeOff)
   const TRINKET_PERKS = {
     speed:  { n: '+10% скорость ходьбы', v: 0.10 },
     xp:     { n: '+25% опыта', v: 0.25 },
     gather: { n: '+1 ресурс с кучи', v: 1 },
     pickup: { n: '+40% радиус подбора', v: 0.4 },
-    lazar:  { n: '+50% опыта', v: 0.5 },    // R3: Медальон Лазаря — фиксированный перк
-    virologist: { n: 'Вирусолог: шанс спасти заражённого стадии 2', v: 0.25 }   // этап1/4: эффект — этап 3/4
+    lazar:  { n: '+50% опыта', v: 0.5 }    // R3: Медальон Лазаря — фиксированный перк
   };
   function lootRng(n, salt = 0) { return mulberry32((state.seed ^ ((n + 1) * 2246822519 ^ salt)) >>> 0); }
   function genLoot(n, salt = 0) {          // salt=0 — обычная генерация; другая соль отделяет поток лута с убийств
     const r = lootRng(n, salt);
     const rv = r();
-    const rarity = rv < 0.58 ? 0 : rv < 0.84 ? 1 : rv < 0.96 ? 2 : rv < 0.995 ? 3 : 4;   // этап1/4: 5 ступеней
+    const rarity = rv < 0.60 ? 0 : rv < 0.85 ? 1 : rv < 0.97 ? 2 : 3;
     const slots = ['melee', 'pistol', 'rifle', 'armor', 'trinket'];
     const slot = slots[Math.floor(r() * slots.length)];
     const bases = LOOT_BASES[slot];
     const base = bases[Math.floor(r() * bases.length)];
-    const m = 1 + rarity * 0.14;                        // +14% за ступень
+    const m = 1 + rarity * 0.14;                        // +14% за ступень редкости
     const def = { id: 'l' + n, slot, rarity, base: base.n };
     if (slot === 'melee' || slot === 'pistol' || slot === 'rifle') {
       def.stats = { dmg: Math.round(base.dmg * m), rate: +(0.9 + r() * 0.3).toFixed(2) };
@@ -420,24 +386,8 @@
     }
     const q = LOOT_QUAL[base.g || 'm'][Math.min(rarity, 3)];
     const suff = LOOT_SUFF[Math.floor(r() * LOOT_SUFF.length)];
-    // этап1/4: trait-бонусы предметов — с «продвинутого» +1 черта, у легендарок две разные.
-    // Роллы строго ПОСЛЕ существующих (rarity→slot→base→rate→suff), чтобы не переупорядочивать прежние роли.
-    if (rarity >= 2) {
-      const t1 = TRAIT_KEYS[Math.floor(r() * TRAIT_KEYS.length)];
-      def.stats.traits = { [t1]: 1 };
-      if (rarity === 4) {
-        let t2 = TRAIT_KEYS[Math.floor(r() * TRAIT_KEYS.length)], g2 = 0;
-        while (t2 === t1 && g2++ < 10) t2 = TRAIT_KEYS[Math.floor(r() * TRAIT_KEYS.length)];
-        def.stats.traits[t2] = 1;
-      }
-    }
-    // этап1/4: уникальные легендарки — Вирусолог (талисман), Логист (броня: сумка +6, вес), пробой (оружие)
-    if (rarity === 4) {
-      if (slot === 'trinket') def.perk = 'virologist';
-      else if (slot === 'armor') def.legPerk = 'logist';
-    }
-    // уникальный перк легендарного оружия — пробой (игнор брони цели); броня/талисман усиливаются множителем
-    if (rarity === 4 && (slot === 'melee' || slot === 'pistol' || slot === 'rifle')) def.leg = true;
+    // уникальный перк легендарок — у оружия (пробой: игнор брони цели); броня/талисман усиливаются множителем ×1.42
+    if (rarity === 3 && (slot === 'melee' || slot === 'pistol' || slot === 'rifle')) def.leg = true;
     def.name = rarity >= 3 ? '★ ' + base.n + ' ' + suff : q + ' ' + base.n.toLowerCase() + ' ' + suff;
     def.col = RARITY_COL[rarity];
     return def;
@@ -450,7 +400,7 @@
   const LOOT_KILL_SALT = 0x9E3779B9;   // соль потока лута с убийств: база не привязана к гейту шанса
   const LOOT_PILE_SALT = 0x5F3759DF;   // соль потока лута с истощённых точек
 
-  LOOT.dropChance = t => (LOOT_CHANCE[t] || 0.02) * perLootMul();   // этап1/2: PER повышает шанс лута
+  LOOT.dropChance = t => LOOT_CHANCE[t] || 0.02;
 
   /* ==================== НАВЫКИ (R2) ====================
      Ветка линейная: узел k открыт при skills[ветка] >= k. Узел 4 каждой ветки = умение. */
@@ -501,125 +451,14 @@
     sfx.build(); updateHUD(); renderSkills();
     return true;
   }
-  /* Этап1: характеристики — эффективное значение (база + бонус с надетого эквипа) и трата очков */
-  function traitEff(tr) {
-    let v = (state.traits && state.traits[tr]) || 1;
-    const eq = state.equip || {};
-    for (const slot in eq) {
-      const d = eq[slot];
-      if (d && d.stats && d.stats.traits) v += d.stats.traits[tr] || 0;
-    }
-    return v;
-  }
-  function traitAdd(tr) {
-    if (!TRAITS[tr]) return false;
-    if ((state.traits[tr] || 1) >= TRAIT_MAX) return false;
-    if (state.tp <= 0) { toast('Нет очков характеристик — качай уровень'); return false; }
-    state.traits[tr] = (state.traits[tr] || 1) + 1;   // симметрично чтению
-    state.tp--;
-    if (tr === 'END') {
-      player.maxHp += 10; player.hp = Math.min(player.hp, player.maxHp);   // ёмкость, не хил
-    }
-    toast('✓ ' + TRAITS[tr].i + ' ' + TRAITS[tr].n + ': ' + state.traits[tr], 2400);
-    sfx.build(); updateHUD(); renderSkills();
-    return true;
-  }
-  /* Этап1/2: множители черт в точках применения (чистые, для тестов) */
-  function strMul() { return 1 + (traitEff('STR') - 1) * TRAIT_STEP.STR; }
-  function perLootMul() { return 1 + (traitEff('PER') - 1) * TRAIT_STEP.PER; }
-  function chaMul() { return 1 - Math.min(CHA_CAP, (traitEff('CHA') - 1) * TRAIT_STEP.CHA); }
-  function intMul() { return 1 + (traitEff('INT') - 1) * TRAIT_STEP.INT; }
-  function chaPrice(p) { return Math.round(p * chaMul()); }   // единая точка цены торговца
-
-  /* Этап1/3: кампанейные перки — требования к чертам, общий пул sp с ветками R2.
-     Эффекты, зависящие от будущих механик (лечение NPC — этап 3, лаборатория — этап 4,
-     репутация — этап 5, тёмная зона — этап 6), проводятся на своих этапах. */
-  const CAMP_PERKS = {
-    first_aid: { n: 'Первая помощь', i: '💉', cost: 1, req: { INT: 2 }, d: 'Лечение заражённого стадии 1: −30% ресурсов и времени' },
-    immunity:  { n: 'Иммунитет', i: '🛡', cost: 1, req: { END: 3 }, d: '15% шанс не заразиться при контакте с заражённым' },
-    heart:     { n: 'Сердце врача', i: '🫶', cost: 1, req: { CHA: 2, INT: 2 }, d: 'Спасённый на 50% быстрее начинает собирать ресурсы' },
-    laborant:  { n: 'Лаборант', i: '🧪', cost: 1, req: { INT: 4 }, d: 'Исследование вируса в лаборатории +25% скорости' },
-    diplomat:  { n: 'Дипломат', i: '🤝', cost: 1, req: { CHA: 4 }, d: 'Передача ресурсов поселениям: +25% репутации' },
-    darkzone:  { n: 'Тёмная зона', i: '🌑', cost: 1, req: { PER: 3, STR: 3 }, d: 'Смерть в Мёртвом секторе без потери лута' }
-  };
-  function perkOwned(id) { return !!state.perks[id]; }
-  function perkReqOk(id) {
-    const r = CAMP_PERKS[id] && CAMP_PERKS[id].req;
-    if (!r) return false;
-    for (const t in r) if (traitEff(t) < r[t]) return false;
-    return true;
-  }
-  function perkAdd(id) {
-    const p = CAMP_PERKS[id];
-    if (!p || state.perks[id]) return false;
-    if (!perkReqOk(id)) {
-      const need = Object.keys(p.req).map(t => TRAITS[t].n + ' ≥ ' + p.req[t]).join(', ');
-      toast('Нужны характеристики: ' + need);
-      return false;
-    }
-    if (state.sp < p.cost) { toast('Нет очков навыка — качай уровень'); return false; }
-    state.sp -= p.cost;
-    state.perks[id] = true;
-    toast('✓ Перк: ' + p.n, 2600);
-    sfx.build(); updateHUD(); renderSkills();   // обновляет и счётчик sp, и perkList
-    return true;
-  }
-  /* Панель перков кампании — под характеристиками, над деревом R2 */
-  function renderPerks() {
-    if (!dom.perkList) return;
-    dom.perkList.innerHTML = '';
-    const col = document.createElement('div');
-    col.className = 'sk-col';
-    let h = '';
-    for (const id in CAMP_PERKS) {
-      const p = CAMP_PERKS[id], owned = !!state.perks[id];
-      const reqOk = perkReqOk(id);
-      const reqTxt = Object.keys(p.req).map(t => TRAITS[t].i + ' ≥ ' + p.req[t]).join(', ');
-      h += '<div class="sk-node' + (owned ? ' open' : reqOk ? '' : ' locked') + '">' +
-        '<b>' + p.i + ' ' + p.n + '</b><div class="tiny">' + p.d + '</div>' +
-        (!owned ? '<div class="tiny">' + reqTxt + '</div>' : '<div class="tiny">✓ изучен</div>') +
-        (!owned && reqOk && state.sp >= p.cost ? '<button class="mini-btn" data-perk="' + id + '">Изучить (' + p.cost + ')</button>' : '') +
-        '</div>';
-    }
-    col.innerHTML = h;
-    dom.perkList.appendChild(col);
-    dom.perkList.querySelectorAll('button[data-perk]').forEach(b => {
-      b.onclick = () => perkAdd(b.dataset.perk);
-    });
-  }
   /* Узел 4 ветки открывает умение (таблица умений и ability() — R2 Task 3) */
   function abOpen(name) {
     return { dash: state.skills.combat >= 4, heal: state.skills.survival >= 4, drone: state.skills.tech >= 4 }[name];
   }
-  /* Этап1: панель характеристик — строки с +1 при наличии очков черт */
-  function renderTraits() {
-    if (!dom.traitList) return;
-    if (dom.traitPts) dom.traitPts.textContent = String(state.tp);
-    dom.traitList.innerHTML = '';
-    const col = document.createElement('div');
-    col.className = 'sk-col';
-    let h = '';
-    for (const tr of TRAIT_KEYS) {
-      const t = TRAITS[tr], base = (state.traits[tr] || 1), bonus = traitEff(tr) - base;
-      h += '<div class="sk-node"><b>' + t.i + ' ' + t.n + ': ' + base + '</b>' +
-        (bonus > 0 ? '<div class="tiny">+' + bonus + ' от экипировки</div>' : '') +
-        '<div class="tiny">' + t.d + '</div>' +
-        (state.tp > 0 && base < TRAIT_MAX ? '<button class="mini-btn" data-trait="' + tr + '">Вложить +1</button>' : '') +
-        '</div>';
-    }
-    col.innerHTML = h;
-    dom.traitList.appendChild(col);
-    dom.traitList.querySelectorAll('button[data-trait]').forEach(b => {
-      b.onclick = () => traitAdd(b.dataset.trait);
-    });
-  }
-
   /* Панель навыков (R2 Task 4): 3 ветки по 4 узла; узел 4 каждой ветки — умение.
      Куплен (skills >= k) → open; следующий (=== k-1) → кнопка «Вложить»; остальное → locked. */
   function renderSkills() {
     if (!dom.skillTree) return;
-    renderTraits();
-    renderPerks();
     if (dom.skillPts) dom.skillPts.textContent = String(state.sp);
     dom.skillTree.innerHTML = '';
     for (const id in SKILLS.branches) {
@@ -703,9 +542,9 @@
         { id: 'respec', n: '♻️ Сброс навыков', d: 'Возвращает все очки навыков, ветки обнуляются.', price: 120 }
       ] }
   ];
-  /* Легендарный талисман лагеря: перк фиксированный, не роллится. этап1/4: ступень 4 = «легендарное» */
-  const LAZAR = { id: 'lazar', slot: 'trinket', rarity: 4, name: '💠 Медальон Лазаря',
-                  perk: 'lazar', stats: {}, col: RARITY_COL[4], base: 'Медальон' };
+  /* Легендарный талисман лагеря: перк фиксированный, не роллится */
+  const LAZAR = { id: 'lazar', slot: 'trinket', rarity: 3, name: '💠 Медальон Лазаря',
+                  perk: 'lazar', stats: {}, col: RARITY_COL[3], base: 'Медальон' };
   function traderStaticBlocked(cx, cy) {
     for (const r of state.rocks) if (r.x === cx && r.y === cy) return true;
     for (const p of state.piles) if (p.x === cx && p.y === cy) return true;
@@ -755,9 +594,8 @@
     for (const tr of traders()) if (tr.cx === cx && tr.cy === cy) return tr;
     return null;
   }
-  /* Сброс навыков (респек за монеты): возвращает только очки, потраченные на 3 ветки R2.
-     Узел 1 выживания давал +10 ❤ ёмкости — откатываем её.
-     Кампанейные перки (state.perks) не трогает — иначе дюп очков. */
+  /* Сброс навыков: очки возвращаются, ветки обнуляются.
+     Узел 1 выживания давал +10 ❤ ёмкости — откатываем её. */
   function resetSkills() {
     let spent = 0;
     for (const b in state.skills) spent += state.skills[b] || 0;
@@ -796,18 +634,17 @@
       row.appendChild(info);
       const b = document.createElement('button');
       b.className = 'mini-btn';
-      b.innerHTML = '🪙 ' + chaPrice(g.price);   // этап1/2: скидка харизмы
-      b.disabled = state.gold < chaPrice(g.price);
+      b.innerHTML = '🪙 ' + g.price;
+      b.disabled = state.gold < g.price;
       b.onclick = () => { buyGood(tr, g); };
       row.appendChild(b);
       dom.tradeList.appendChild(row);
     }
   }
   function buyGood(tr, g) {
-    const price = chaPrice(g.price);
-    if (state.gold < price) { toast('🪙 Не хватает монет: нужно ' + price); return false; }
+    if (state.gold < g.price) { toast('🪙 Не хватает монет: нужно ' + g.price); return false; }
     if (g.id === 'respec') {
-      state.gold -= price;
+      state.gold -= g.price;
       resetSkills();
       toast('♻️ Навыки сброшены — очки вернулись', 2800);
       sfx.build();
@@ -815,8 +652,8 @@
       return true;
     }
     if (g.id === 'lazar') {
-      if (state.bag.length >= bagCap()) { toast('Сумка полна (' + bagCap() + ') — продай лишнее'); return false; }
-      state.gold -= price;
+      if (state.bag.length >= BAG_CAP) { toast('Сумка полна (' + BAG_CAP + ') — продай лишнее'); return false; }
+      state.gold -= g.price;
       state.buyN++;   // у каждого экземпляра свой id — иначе надевание уносит оба из сумки
       state.bag.push(Object.assign({}, LAZAR, { id: 'lazar' + state.buyN }));
       toast('💠 Куплена Медальон Лазаря! Надень в персонаже', 3000);
@@ -824,7 +661,7 @@
       renderTrade(tr); updateHUD();
       return true;
     }
-    state.gold -= price;
+    state.gold -= g.price;
     state.inv[g.id] = (state.inv[g.id] || 0) + 1;
     toast('Куплено: ' + g.n, 2200);
     sfx.pick();
@@ -832,6 +669,21 @@
     return true;
   }
 
+  /* ==================== ТУТОРИАЛ ====================
+     Цепочка из 4 целей: сбор → крафт → верстак → записка.
+     Шаг продвигается ровно один раз: только когда туториал стоит на n-1. */
+  const TUT = [
+    'Собери 🪵 дерево — кнопка «Собрать» рядом с ресурсом',
+    'Открой панель Крафта',
+    'Построй Верстак — он откроет первые рецепты',
+    'Найди записку 📜 — она лежит где-то рядом'
+  ];
+  function tutProgress(n) {
+    if (state.tut !== n - 1) return;
+    state.tut = n;
+    toast(n < 4 ? '✓ Готово! Дальше: ' + TUT[n] : '✓ Туториал пройден — удачи!', 3200);
+    updateHUD();
+  }
   const player = {
     x: 0, y: 0, r: 13, hp: 100, maxHp: 100, food: 100, face: -Math.PI / 2,
     atkCd: 0, invuln: 0, swing: 0, step: 0, hurtT: 0, moving: false, dashT: 0, impactT: 0   // V: импакт замаха
@@ -995,22 +847,17 @@
 
     state.piles = []; state.rocks = []; state.structs = []; state.occ.clear();
 
-    // Этап 2: пролог — вместо дома машина-остов (старые сейвы уже несут дом в structs)
-    const cx = CX, cy = CY;
-    if (prologueActive()) {
-      addStruct('car_wreck', cx, cy, 1);
-    } else {
-      const R = 3;
-      for (let x = cx - R; x <= cx + R; x++) {
-        for (let y = cy - R; y <= cy + R; y++) {
-          const edge = (x === cx - R || x === cx + R || y === cy - R || y === cy + R);
-          if (!edge) continue;
-          if (y === cy - R && x >= cx - 1 && x <= cx + 1) continue; // проём
-          addStruct('wall_wood', x, y, 1);
-        }
+    // Стартовая база: деревянный дом 7x7 с проёмом — в центре карты
+    const cx = CX, cy = CY, R = 3;
+    for (let x = cx - R; x <= cx + R; x++) {
+      for (let y = cy - R; y <= cy + R; y++) {
+        const edge = (x === cx - R || x === cx + R || y === cy - R || y === cy + R);
+        if (!edge) continue;
+        if (y === cy - R && x >= cx - 1 && x <= cx + 1) continue; // проём
+        addStruct('wall_wood', x, y, 1);
       }
-      addStruct('door', cx, cy - R, 1);
     }
+    addStruct('door', cx, cy - R, 1);
 
     // Ресурсные точки — тип зависит от локации. Плотность держим прежней (≈0.9% клеток)
     const pileCount = Math.round(WORLD_W * WORLD_H * 0.056);
@@ -1172,265 +1019,6 @@
   let genFuelT = 15;
 
   const isNight = () => state.time >= DAY_LEN;
-  /* ==================== ЭТАП 2: ПРОЛОГ «47-й КИЛОМЕТР» ====================
-     Сценарный режим поверх мира: state.campaign.prologue { scene:0..4, found, doorTaps,
-     bleed, sceneT, groanT, fade, boom, armBandage, it:{medkit,bandage,antibiotic} }.
-     Гард мира — в updateWaves/updatePlayer/hurtPlayer; пропсы — state.props. */
-  function prologueActive() { return !!(state.campaign && state.campaign.prologue); }
-  function carPos() { return { x: (CX + 0.5) * TILE, y: (CY + 0.5) * TILE }; }
-  /* тексты пропсов сцены 0 */
-  const PRO_TXT = {
-    radio: { chapter: 'Ночь. Кабина', title: '📻 Радио', text: '…сиг… …Северогорск закрыт на карантин… не подъезжайте к центру… …повторяю… …сиг…' },
-    phone: { chapter: 'Ночь. Кабина', title: '📱 Телефон', text: '«Ты уже выехал?»\n«Катя спрашивает, когда ты приедешь»\n«Дорогу на Северогорск перекрыли — езжай через 47-й километр»' },
-    pass:  { chapter: 'Ночь. Кабина', title: '🪪 Пропуск', text: '«Вектор-4». Соколов А.В.\nДоступ: уровень 3.' },
-    case:  { chapter: 'Ночь. Кабина', title: '🧰 Кейс', text: 'Служебный. Пломба целая — не открывался.' }
-  };
-  function spawnScene0Props() {
-    const c = carPos();
-    const offs = { radio: [-2.2, 0.4], phone: [1.9, 1.1], pass: [0.6, -1.8], case: [-1.2, 2.0] };
-    for (const k in offs) {
-      state.props.push({ id: k, kind: k, x: c.x + offs[k][0] * TILE, y: c.y + offs[k][1] * TILE, used: false });
-    }
-  }
-  function newCampaign() {
-    return { stability: 50, lazarus: null,
-      prologue: { scene: 0, sceneT: 0, found: {}, doorTaps: 0, bleed: false, groanT: 0, fade: 0, boom: false, armBandage: false,
-        it: { medkit: 0, bandage: 0, antibiotic: 0 } } };
-  }
-  function addStability(d) {
-    state.campaign.stability = Math.max(0, Math.min(100, (state.campaign.stability == null ? 50 : state.campaign.stability) + d));
-    updateHUD();
-  }
-  /* showDialog — единый бумажный диалог пролога: заголовок, текст, кнопки-выборы.
-     choice.need() false → кнопка гаснет с подсказкой чего не хватает. */
-  function showDialog(o) {
-    dom.proChapter.textContent = o.chapter || '';
-    dom.proDate.textContent = '47-й километр';
-    dom.proTitle.textContent = o.title || '';
-    dom.proText.textContent = o.text || '';
-    dom.proChoices.innerHTML = '';
-    for (const c of (o.choices || [{ label: 'Понятно' }])) {
-      const b = document.createElement('button');
-      const ok = !c.need || c.need();
-      b.className = ok ? 'ghost' : 'ghost poor';
-      b.innerHTML = c.label + (ok ? '' : '<div class="tiny">' + (c.needTxt || 'Недоступно') + '</div>');
-      b.onclick = () => {
-        if (!ok) { toast(c.needTxt || 'Не хватает предметов', 2200); return; }
-        closeDialog();
-        if (c.act) c.act();
-      };
-      dom.proChoices.appendChild(b);
-    }
-    dom.proOverlay.classList.remove('hidden');
-    state.paused = true;
-  }
-  function closeDialog() {
-    dom.proOverlay.classList.add('hidden');
-    state.paused = readingOpen();
-    const pr = state.campaign && state.campaign.prologue;
-    if (pr && pr.pendingScene) { const n = pr.pendingScene; pr.pendingScene = null; enterScene(n); }
-  }
-  function openCarHub() {
-    showDialog({
-      chapter: 'Хаб', title: '🚗 Машина — твой дом теперь',
-      text: 'Стадия 0: «Остов» — укрытие готово.\n\nПуть машины:\n• Каркас: ⚙ Металл ×40 + 🔩 Сплав ×5 + 🪙 800\n• «На колёсах» — ходьба по трассе\n• «Броневик» — финальная броня кабины\n\n(Материалы и работы появятся в Этапе 5+)',
-      choices: [{ label: 'Понятно' }]
-    });
-  }
-  function showHub() {
-    showDialog({
-      chapter: 'День 1', title: '🚗 Машина — твой дом теперь',
-      text: 'Остов — укрытие на первую ночь.\n\nДальше (Этап 5+):\n• Каркас: ⚙ Металл ×40 + 🔩 Сплав ×5 + 🪙 800\n• «На колёсах» — машина поедет по трассе\n• «Броневик» — финальная стадия\n\nРемесло, навыки и торговцы — как раньше.',
-      choices: [{ label: 'Освоиться', act: exitPrologue }]
-    });
-  }
-  function exitPrologue() {
-    state.campaign.prologue = null;
-    state.props = state.props.filter(p => p.kind === 'lazSaved');   // спутник остаётся, пролог-пропсы уходят
-    if (state.campaign.lazarus === 'left') { const c = carPos(); addDecal(c.x, c.y, 26, '#5a2a22'); }
-    toast('🏜 Песочница. Готовься: ночью придёт волна', 3200);
-    buildInv(); updateHUD(); save();
-  }
-  function nearestProp(wx, wy, maxD) {
-    let best = null, bd = maxD * maxD;
-    for (const p of state.props) {
-      const dx = p.x - wx, dy = p.y - wy, d2 = dx * dx + dy * dy;
-      if (d2 < bd) { bd = d2; best = p; }
-    }
-    return best;
-  }
-  function tapProp(p) {
-    const pr = state.campaign.prologue;
-    if (!pr) return;
-    if (p.used && p.kind !== 'lazarus' && p.kind !== 'lazarSaved') return;
-    if (PRO_TXT[p.kind]) {
-      p.used = true; pr.found[p.id] = true;
-      if (['radio', 'phone', 'pass', 'case'].every(k => pr.found[k])) pr.pendingScene = 1;   // закрытие диалога (кнопкой/Esc) уведёт в сцену 1
-      const txt = PRO_TXT[p.kind];
-      showDialog({ chapter: txt.chapter, title: txt.title, text: txt.text, choices: [{ label: 'Спрятать' }] });
-      return;
-    }
-    if (p.kind === 'door') {
-      if (pr.found.out) return;
-      pr.doorTaps++;
-      const msg = ['Дверь заклинила…', 'Ещё раз — с разбега!', 'Хвать!.. Открылось.'];
-      toast(msg[Math.min(2, pr.doorTaps - 1)], 1800);
-      if (pr.doorTaps >= 3) { p.used = true; pr.found.out = true; }
-      return;
-    }
-    if (p.kind === 'glove') {
-      if (p.used) return;
-      p.used = true; pr.found.glove = true;
-      pr.it.medkit++; pr.it.bandage++;
-      toast('📦 Аптечка и бинт — в инвентарь', 2400);
-      buildInv(); return;
-    }
-    if (p.kind === 'lazarus') {
-      if (pr.scene === 2 && pr.bleed) { toast('🩹 Сначала перевяжи себя — бинт в инвентаре', 2400); return; }
-      if (pr.scene === 3) lazarusDialog();
-      return;
-    }
-    if (p.kind === 'lazCase') {
-      if (p.used) return;
-      p.used = true; pr.found.lazCase = true;
-      pr.it.antibiotic++;
-      toast('🧳 Полевой антибиотик', 2200);
-      buildInv(); return;
-    }
-    if (p.kind === 'lazSaved') {
-      toast('🧍 Лазарев: «Я припомню, Соколов. Долг есть долг»', 2400);
-      return;
-    }
-    // ветки сцен 2–9 добавляются в Tasks 7–9
-  }
-  /* бинт: двухшаговый тап — чип в инвентаре → тап по полосе здоровья */
-  function bandageArm() {
-    const pr = state.campaign.prologue;
-    if (!pr || (pr.it.bandage || 0) <= 0 || pr.bleed === false) return;
-    pr.armBandage = true;
-    document.getElementById('meters').classList.add('armed');
-    toast('🩹 Теперь тапни по полосе здоровья', 2200);
-  }
-  function bandageApply() {
-    const pr = state.campaign.prologue;
-    if (!pr || !pr.armBandage || (pr.it.bandage || 0) <= 0) return;
-    pr.armBandage = false; pr.it.bandage--;
-    pr.bleed = false; pr.found.bandage = true;
-    player.hp = Math.min(player.maxHp, player.hp + 20);
-    document.getElementById('meters').classList.remove('armed');
-    toast('🩹 Кровотечение остановлено. +20 ❤', 2400);
-    buildInv(); updateHUD();
-  }
-  function lazarusDialog() {
-    const pr = state.campaign.prologue;
-    showDialog({
-      chapter: 'Дилемма', title: '🧍 Лазарев, инженер «Вектора»',
-      text: 'Он держится за разбитую ногу: «Соколов… не проходи мимо… антибиотик у меня в кейсе… достань, ради бога…»',
-      choices: [
-        { label: '💉 Спасти', need: () => pr.it.medkit >= 1 && pr.it.antibiotic >= 1,
-          needTxt: 'Нужны: аптечка + антибиотик из кейса Лазарева', act: lazarusSave },
-        { label: '🔫 Добить', act: lazarusKill },
-        { label: '🚶 Уйти', act: lazarusLeave }
-      ]
-    });
-  }
-  function lazarusSave() {
-    const pr = state.campaign.prologue;
-    pr.it.medkit--; pr.it.antibiotic--;
-    state.campaign.lazarus = 'saved'; addStability(15);
-    state.props = state.props.filter(p => p.kind !== 'lazarus' && p.kind !== 'lazCase');
-    const c = carPos();
-    state.props.push({ id: 'lazSaved', kind: 'lazSaved', x: c.x + 1.6 * TILE, y: c.y + 1.2 * TILE, used: false });
-    toast('💉 Лазарев перевязан. «Долг верну, Соколов» · 🫀 +15', 3200);
-    buildInv(); enterScene(4);
-  }
-  function lazarusKill() {
-    state.campaign.lazarus = 'killed'; addStability(-20);
-    const lz = state.props.find(p => p.kind === 'lazarus');
-    const x = lz.x, y = lz.y;
-    state.props = state.props.filter(p => p !== lz);
-    state.loot.push({ id: 'k_pistol', x: x + 12, y, def: { id: 'k_pistol', slot: 'pistol', rarity: 0, base: 'Пистолет', stats: { dmg: 30, rate: 1 }, name: 'Пистолет Лазарева', col: '#c8c8c8' } });
-    state.loot.push({ id: 'k_coat', x: x - 12, y: y + 8, def: { id: 'k_coat', slot: 'armor', rarity: 0, base: 'Халат', stats: { reduce: 0.12, hp: 8 }, name: 'Халат Лазарева', col: '#c8c8c8' } });
-    toast('🔫 Лазарев мёртв. На дороге — его вещи · 🫀 −20', 3200);
-    enterScene(4);
-  }
-  function lazarusLeave() {
-    state.campaign.lazarus = 'left'; addStability(-10);
-    state.props = state.props.filter(p => p.kind !== 'lazarus');
-    toast('🚶 Ты оставил его. Место аварии помечено · 🫀 −10', 3200);
-    enterScene(4);
-  }
-  function enterScene(n) {
-    const pr = state.campaign.prologue;
-    pr.scene = n; pr.sceneT = 0; pr.pendingScene = null;
-    if (n === 1) { state.time = DAY_LEN + 40; state.props = []; }   // авария: кабина-пропсы исчезают
-    if (n === 2) {
-      state.time = 8;                                     // утро
-      player.hp = 45; player.food = 100;
-      pr.bleed = true; pr.boom = false;
-      spawnScene2Props();
-      toast('🌅 Ты выжил. Дверь заклинила — выбирайся', 3000);
-    }
-    if (n === 3) {
-      const lz = state.props.find(p => p.kind === 'lazarus');
-      if (lz) state.props.push({ id: 'lazCase', kind: 'lazCase', x: lz.x + .9 * TILE, y: lz.y + .7 * TILE, used: false });
-      toast('🧍 Лазарев жив. Тапни по нему', 3000);
-    }
-    if (n === 4) showHub();
-    save();
-  }
-  function prologueTick(dt) {
-    const pr = state.campaign.prologue;
-    pr.sceneT += dt;
-    if (pr.fade > 0 && pr.scene >= 2) pr.fade = Math.max(0, pr.fade - dt * 1.2);
-    if (pr.scene === 1) {
-      if (!pr.boom && pr.sceneT >= 10) { pr.boom = true; state.shake = 22; sfx.hurt(); }
-      if (pr.boom) {
-        pr.fade = Math.min(1, pr.fade + dt * 1.2);
-        if (pr.fade >= 1) enterScene(2);
-      }
-    }
-    if (pr.scene === 2) {
-      pr.groanT += dt;
-      if (pr.groanT > 5) { pr.groanT = 0; toast('🩸 Лазарев: «…помогите…»', 2200); }
-      const lz = state.props.find(p => p.kind === 'lazarus');
-      if (!pr.bleed && lz && dist(player.x, player.y, lz.x, lz.y) < 64) enterScene(3);
-    }
-  }
-  function spawnScene2Props() {
-    const c = carPos();
-    state.props.push({ id: 'door', kind: 'door', x: c.x, y: c.y + 1.1 * TILE, used: false });
-    state.props.push({ id: 'glove', kind: 'glove', x: c.x + 1.4 * TILE, y: c.y + .6 * TILE, used: false });
-    state.props.push({ id: 'lazarus', kind: 'lazarus', x: c.x + 8 * TILE, y: c.y + .5 * TILE, used: false });
-  }
-  function drawPrologueWorld(ctx) {
-    const pr = state.campaign && state.campaign.prologue;
-    if (!pr || pr.scene !== 1) return;
-    // фигура из леса к машине за 10 с
-    const c = carPos();
-    const k = Math.min(1, pr.sceneT / 10);
-    const fx = c.x + (6.5 - 6 * k) * TILE, fy = c.y - 1.2 * TILE;
-    ctx.globalAlpha = .9;
-    ART.ell(ctx, fx, fy, 7, 16, '#141a16');           // корпус
-    ART.ell(ctx, fx, fy - 12, 5, 5, '#141a16');       // голова
-    ctx.globalAlpha = 1;
-  }
-  function drawPrologueFx(ctx) {
-    const pr = state.campaign && state.campaign.prologue;
-    if (!pr) return;
-    if (pr.scene === 1 && pr.sceneT > 3 && !pr.boom) {  // полоса торможения — не срабатывает
-      const w = Math.min(.82, (pr.sceneT - 3) / 4 * .82) * (W * .5);
-      const x0 = W * .25, y0 = H * .78;
-      ctx.fillStyle = 'rgba(10,14,12,.8)'; ctx.fillRect(x0, y0, W * .5, 14);
-      ctx.fillStyle = '#c14a46'; ctx.fillRect(x0, y0, w, 14);
-      ctx.fillStyle = '#e6eee6'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'left';
-      ctx.fillText('ТОРМОЗ', x0 + 6, y0 + 10);
-    }
-    if (pr.fade > 0) {                                 // чёрный fade удара/пробуждения
-      ctx.fillStyle = 'rgba(0,0,0,' + pr.fade.toFixed(3) + ')';
-      ctx.fillRect(0, 0, W, H);
-    }
-  }
   const nightAmount = () => {
     if (state.time < DAY_LEN - 18) return 0;
     if (state.time < DAY_LEN + 14) return (state.time - (DAY_LEN - 18)) / 32;
@@ -1502,6 +1090,7 @@
     const p = nearestPile(player.x, player.y, 120);
     if (!p) { toast('Рядом нет ресурсов'); return false; }
     hitPile(p);
+    tutProgress(1);
     return true;
   }
 
@@ -1619,10 +1208,7 @@
     player.invuln = 0.45; player.hurtT = 0.35;
     state.shake = 7; sfx.hurt();
     if (navigator.vibrate) navigator.vibrate(30);
-    if (player.hp <= 0) {
-      if (prologueActive()) { player.hp = 1; }        // этап2: смерть в прологе невозможна
-      else { player.hp = 0; gameOver(); }
-    }
+    if (player.hp <= 0) { player.hp = 0; gameOver(); }
   }
 
   /* ==================== ЗОМБИ ==================== */
@@ -1965,7 +1551,7 @@
         }
       } else if (s.type === 'recycler') {
         // переработка хлама в электронику — главный возобновляемый источник 🔋
-        s.recT = (s.recT || 0) + dt * (state.skills.tech >= 3 ? 1.15 : 1) * intMul();   // R2 узел 3 + этап1 INT
+        s.recT = (s.recT || 0) + dt * (state.skills.tech >= 3 ? 1.15 : 1);   // R2: узел 3 теха — разборщик быстрее
         while (s.recT >= RECYCLE.time) {
           s.recT -= RECYCLE.time;
           if ((state.inv.scrap || 0) >= RECYCLE.scrap) {
@@ -1982,7 +1568,6 @@
 
   /* ==================== ВОЛНЫ ==================== */
   function updateWaves(dt) {
-    if (prologueActive()) { prologueTick(dt); return; }   // этап2: в прологе время/волны/спавн ведёт сценарий
     const prev = state.time;
     state.time += dt;
     // закат — начинается ночная волна
@@ -2117,19 +1702,16 @@
     player.step += Math.hypot(vx, vy) * spd * dt * 0.06;
     collide(player);
 
-    // голод (этап2: в прологе не тратится и не лечит — сценарий держит HP сам)
-    const prP = state.campaign && state.campaign.prologue;
-    if (!prP) {
-      player.food -= 0.3 * dt * (state.skills.survival >= 2 ? 0.92 : 1) * (devFast ? 8 : 1);   // R2: узел 2 выживания
-      const regenMul = state.cls === 'medic' ? 1.6 : 1;
-      if (player.food <= 0) { player.food = 0; player.hp -= 2.2 * dt; }
-      else if (player.food > 55 && player.hp < player.maxHp) player.hp = Math.min(player.maxHp, player.hp + 1.3 * regenMul * dt);
-      // авто-еда, чтобы не умереть с голоду в AFK
-      if (player.food < 28 && (state.inv.food || 0) > 0) {
-        state.eatT = (state.eatT || 0) - dt;
-        if (state.eatT <= 0) { state.eatT = 1.1; eatFood(); }
-      }
-    } else if (prP.bleed) player.hp = Math.max(1, player.hp - 0.7 * dt);   // кровотечение тиком до 1 HP
+    // голод
+    player.food -= 0.3 * dt * (state.skills.survival >= 2 ? 0.92 : 1) * (devFast ? 8 : 1);   // R2: узел 2 выживания
+    const regenMul = state.cls === 'medic' ? 1.6 : 1;
+    if (player.food <= 0) { player.food = 0; player.hp -= 2.2 * dt; }
+    else if (player.food > 55 && player.hp < player.maxHp) player.hp = Math.min(player.maxHp, player.hp + 1.3 * regenMul * dt);
+    // авто-еда, чтобы не умереть с голоду в AFK
+    if (player.food < 28 && (state.inv.food || 0) > 0) {
+      state.eatT = (state.eatT || 0) - dt;
+      if (state.eatT <= 0) { state.eatT = 1.1; eatFood(); }
+    }
     if (player.hp <= 0) gameOver();
 
     if (input.attack) attack();
@@ -2209,7 +1791,7 @@
     return m;
   }
   /* ===== Эффекты эквипа (R1) ===== */
-  function meleeDmg() { const w = state.equip.weapon; return (w && w.slot === 'melee' ? w.stats.dmg : MELEE_DMG) * strMul(); }
+  function meleeDmg() { const w = state.equip.weapon; return w && w.slot === 'melee' ? w.stats.dmg : MELEE_DMG; }
   function shotDmg() { const w = state.equip.weapon; return w && (w.slot === 'pistol' || w.slot === 'rifle') ? w.stats.dmg : SHOT_DMG; }
   function armorReduce() {
     let r = 0;
@@ -2234,12 +1816,11 @@
   function addXp(n) {
     state.xp += Math.round(n * xpMul());
     let guard = 0;
-    while (state.xp >= xpNeeded() && state.level < MAX_LEVEL && guard++ < 50) {
+    while (state.xp >= xpNeeded() && guard++ < 50) {
       state.xp -= xpNeeded();
       state.level++;
       player.maxHp += 8;
       state.sp++;   // R2: очко навыка за уровень
-      state.tp++;   // этап1: очко характеристики за уровень
       player.hp = Math.min(player.maxHp, player.hp + 20);
       toast('⭐ Уровень ' + state.level + '! +8 ❤ к максимуму', 2400);
       sfx.pick();
@@ -2351,7 +1932,7 @@
     return best;
   }
   function pickLoot(l) {
-    if (state.bag.length >= bagCap()) { toast('Сумка полна (' + bagCap() + ') — надень или выброси'); return; }
+    if (state.bag.length >= BAG_CAP) { toast('Сумка полна (' + BAG_CAP + ') — надень или выброси'); return; }
     state.loot = state.loot.filter(x => x !== l);
     state.bag.push(l.def);
     toast('✦ Найдено: ' + l.def.name, 2600);
@@ -2386,7 +1967,7 @@
   function takeOff(slot) {
     const cur = state.equip[slot];
     if (!cur) return;
-    if (state.bag.length >= bagCap()) { toast('Сумка полна (' + bagCap() + ') — не снять'); return; }
+    if (state.bag.length >= BAG_CAP) { toast('Сумка полна (' + BAG_CAP + ') — не снять'); return; }
     if (slot === 'armor') {
       const bonus = cur.stats.hp || 0;
       player.maxHp = Math.max(100, player.maxHp - bonus);
@@ -2412,8 +1993,7 @@
               (dom.finaleOverlay && !dom.finaleOverlay.classList.contains('hidden')) ||
               (dom.charOverlay && !dom.charOverlay.classList.contains('hidden')) ||
               (dom.tradeOverlay && !dom.tradeOverlay.classList.contains('hidden')) ||
-              (dom.skillOverlay && !dom.skillOverlay.classList.contains('hidden')) ||
-              (dom.proOverlay && !dom.proOverlay.classList.contains('hidden')));
+              (dom.skillOverlay && !dom.skillOverlay.classList.contains('hidden')));
   }
 
   /* эпилог: встреча у костра — мир продолжается как sandbox */
@@ -2464,6 +2044,7 @@
     state.found[d.id] = true;
     state.notes = state.notes.filter(x => x.id !== d.id);
     addXp(d.xp || 20);
+    tutProgress(4);
     showLetter(d);
     renderJournal();
     updateHUD();
@@ -2544,9 +2125,9 @@
   /* ==================== ПРОДАЖА ЛУТА (R3) ====================
      Цена по редкости 12/28/65/160; оружие (melee/pistol/rifle) — ×1.5.
      Продажа доступна всегда: торговцы «скупают по радио» (осознанный трейд-офф UX). */
-  const SELL_PRICE = [12, 28, 65, 160, 400];   // этап1/4: 5 ступеней
+  const SELL_PRICE = [12, 28, 65, 160];
   function sellPrice(def) {
-    const base = SELL_PRICE[clamp(def.rarity || 0, 0, 4)];
+    const base = SELL_PRICE[clamp(def.rarity || 0, 0, 3)];
     const isWeapon = def.slot === 'melee' || def.slot === 'pistol' || def.slot === 'rifle';
     return Math.round(base * (isWeapon ? 1.5 : 1));
   }
@@ -2607,7 +2188,6 @@
       dom.charBag.appendChild(row);
     }
     if (dom.charBagN) dom.charBagN.textContent = state.bag.length;
-    if (dom.charBagCap) dom.charBagCap.textContent = bagCap();   // этап1/4: Логист расширяет сумку
   }
   function openChar() {
     renderChar();
@@ -2662,6 +2242,7 @@
       toast('📻 Рация ловит сигнал! На карте виден дым — к костру.', 4200);
     }
     questAdd('build', 1);
+    if (type === 'bench') tutProgress(3);
     sfx.build();
     return true;
   }
@@ -2745,10 +2326,6 @@
     for (const n of state.notes) {
       if (n.x < x0 || n.x > x1 || n.y < y0 || n.y > y1) continue;
       pushDraw(n.y, 6, n, n.x, n.y);
-    }
-    for (const p of state.props) {
-      if (p.x < x0 || p.x > x1 || p.y < y0 || p.y > y1) continue;
-      pushDraw(p.y, 7, p, p.x, p.y);
     }
     if (state.pet) {
       const pt = state.pet;
@@ -2876,11 +2453,6 @@
         case 4: drawPet(it.ref); break;
         case 5: drawPlayer(); break;
         case 6: drawNoteSprite(it.ref); break;
-        case 7: {
-          const p = it.ref;
-          ART.drawProp(ctx, it.px, it.py, p.kind, { time: state.t, glow: dist(player.x, player.y, p.x, p.y) < 95 });
-          break;
-        }
       }
     }
   }
@@ -3354,7 +2926,6 @@
     drawLeafLayer();
     drawBulletsParts();
     drawBuildGhost();
-    drawPrologueWorld(ctx);
     ctx.restore();
     // облачные тени медленно плывут по земле
     ART.drawCloudShadows(ctx, cam.x, cam.y, W, H, state.t);
@@ -3395,7 +2966,6 @@
     // пылинки днём / светлячки ночью
     ART.drawMotes(ctx, W, H, state.t, isNight(), Math.random);
     drawGrain(night);   // V: плёночное зерно
-    drawPrologueFx(ctx);   // этап2: полоса торможения / чёрный fade
     drawMinimap();
   }
 
@@ -3451,10 +3021,9 @@
     dom.dayLabel.textContent = 'День ' + state.day + weatherLabel();
     dom.waveLabel.textContent = 'Волна ' + state.wave;
     dom.killLabel.textContent = '☠ ' + state.kills;
-    const pend = state.sp + state.tp;   // этап1: ожидающие очки (навыки + черты)
+    if (dom.levelLabel) dom.levelLabel.textContent = '⭐ ' + state.level + ' · Навыки' + (state.sp > 0 ? ' +' + state.sp : '');
     if (dom.levelLabel) {
-      dom.levelLabel.textContent = '⭐ ' + state.level + ' · Навыки' + (pend > 0 ? ' +' + pend : '');
-      if (pend > 0) dom.levelLabel.classList.add('flash');
+      if (state.sp > 0) dom.levelLabel.classList.add('flash');
       else dom.levelLabel.classList.remove('flash');
     }
     if (dom.classLabel) dom.classLabel.textContent = CLASSES[state.cls].i + ' ' + CLASSES[state.cls].n;
@@ -3476,7 +3045,6 @@
       dom.armorLabel.classList.toggle('hidden', !state.armor);
     }
     if (dom.noteChip) dom.noteChip.textContent = '📜 ' + foundCount() + '/' + storyTotal();
-    if (dom.stabChip) dom.stabChip.textContent = '🫀 ' + (state.campaign.stability != null ? state.campaign.stability : 50);
     dom.hpFill.style.width = clamp(player.hp / player.maxHp * 100, 0, 100) + '%';
     dom.hpText.textContent = Math.max(0, Math.round(player.hp)) + '/' + player.maxHp;
     dom.foodFill.style.width = clamp(player.food, 0, 100) + '%';
@@ -3492,6 +3060,11 @@
       if (k === 'gold') { b.textContent = state.gold; continue; }   // R3: монеты — не ресурс, «low» не горит
       b.textContent = Math.floor(state.inv[k] || 0);
       el.classList.toggle('low', (state.inv[k] || 0) <= 0);
+    }
+    if (dom.tutHint) {
+      const done = state.tut >= 4;
+      dom.tutHint.textContent = done ? '' : '🎯 ' + TUT[state.tut];
+      dom.tutHint.classList.toggle('hidden', done);
     }
     // хотбар умений: существующие кнопки обновляем, не пересоздаём
     for (const [id, name] of [['skDash', 'dash'], ['skHeal', 'heal'], ['skDrone', 'drone']]) {
@@ -3606,7 +3179,6 @@
     dom.buildList.innerHTML = '';
     for (const id in ITEMS) {
       const it = ITEMS[id];
-      if (it.hidden) continue;   // этап2: служебные структуры (car_wreck) не крафтятся
       if (it.cat !== state.cat) continue;
       const cost = costOf(id);
       const needStation = it.req && !hasStation(id);
@@ -3661,6 +3233,7 @@
     dom.buildBar.classList.remove('hidden');
   }
   function openBuild() {
+    tutProgress(2);
     dom.buildPanel.classList.remove('hidden');
     renderTabs(); renderBuildList(); updateHint();
   }
@@ -3731,13 +3304,8 @@
       down = false;
       const c = worldCell(e);
       // тап по луту/торговцу/записке — подбираем/торгуем/читаем (даже если включён режим постройки);
-      // порядок: пропсы пролога → машина-хаб → лут → торговец → записка
+      // порядок: лут → торговец → записка (записка не заслоняет находку)
       if (moved < 14) {
-        const pp = nearestProp(c.wx, c.wy, 62);
-        if (pp) { tapProp(pp); return; }
-        const cw = state.structs.find(s => s.type === 'car_wreck' &&
-          Math.abs((s.x + .5) * TILE - c.wx) < 52 && Math.abs((s.y + .5) * TILE - c.wy) < 52);
-        if (cw) { openCarHub(); return; }
         const lt = nearestLoot(c.wx, c.wy, pickupRadius());
         if (lt) { pickLoot(lt); return; }
         const tr = nearestTrader(c.wx, c.wy, 62);
@@ -3840,18 +3408,15 @@
   function save() {
     try {
       const data = {
-        v: 10, w: WORLD_W, seed: state.seed, day: state.day, time: state.time, wave: state.wave, kills: state.kills,
+        v: 8, w: WORLD_W, seed: state.seed, day: state.day, time: state.time, wave: state.wave, kills: state.kills,
         inv: state.inv, cls: state.cls, xp: state.xp, level: state.level,
         pet: state.pet, armor: state.armor, bike: state.bike,
         questP: state.questP, questDone: state.questDone, bonusApplied: state.bonusApplied,
         found: state.found,
-        radio: state.radio, met: state.met,
+        radio: state.radio, met: state.met, tut: state.tut,
         meet: state.meet,
         equip: state.equip, bag: state.bag, lootN: state.lootN,   // лут на земле не сохраняется (теряется при выходе) — осознанно
         skills: state.skills, sp: state.sp,   // R2: навыки (abcd/energyDebt/drone — транзиент, не сохраняются)
-        traits: state.traits, tp: state.tp,   // этап1/5: характеристики и очки черт
-        perks: state.perks, npcs: state.npcs, campaign: state.campaign,   // этап1/5: перки, NPC, флаги кампании
-        props: state.props.map(p => ({ id: p.id, x: p.x, y: p.y, kind: p.kind, used: !!p.used })),   // этап2: пропсы пролога
         gold: state.gold,   // R3: монеты
         buyN: state.buyN,   // R3: счётчик покупок талисмана — держит id уникальными между сессиями
         notes: state.notes.map(n => ({ id: n.id, cx: n.cx, cy: n.cy })),
@@ -3870,7 +3435,7 @@
   function load() {
     let data;
     try { data = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { return false; }
-    if (!data || (data.v !== 1 && data.v !== 2 && data.v !== 3 && data.v !== 4 && data.v !== 5 && data.v !== 6 && data.v !== 7 && data.v !== 8 && data.v !== 9 && data.v !== 10)) return false;
+    if (!data || (data.v !== 1 && data.v !== 2 && data.v !== 3 && data.v !== 4 && data.v !== 5 && data.v !== 6 && data.v !== 7 && data.v !== 8)) return false;
     // мир вырос с 64 до 72 — сдвигаем старые координаты к новому центру
     const shift = data.v >= 3 ? 0 : (WORLD_W - 64) / 2;
     state.seed = data.seed || state.seed;
@@ -3888,6 +3453,7 @@
     state.found = data.found || {};
     state.radio = !!data.radio;
     state.met = !!data.met;
+    state.tut = data.tut || 0;
     state.meet = data.meet || null;
     state.equip = data.equip || { weapon: null, armor: null, trinket: null };
     state.bag = data.bag || [];
@@ -3897,26 +3463,9 @@
     if (data.v < 7) state.sp = Math.max(0, (data.level || 1) - 1);   // R2: миграция — считаем, что очки копились с 1 уровня
     state.gold = data.gold || 0;   // R3: миграция v7→v8 — монет ещё не было, золото с нуля
     state.buyN = data.buyN || 0;   // R3: без него повторная покупка даст дубликат id талисмана
-    /* этап1/5: RPG-поля кампании; миграция v<9 — ретроактивные очки черт, как sp-миграция v<7 */
-    state.traits = data.traits || { STR: 1, PER: 1, END: 1, CHA: 1, INT: 1 };
-    state.tp = data.tp || 0;
-    if (data.v < 9) state.tp = Math.max(0, (data.level || 1) - 1);
-    state.perks = data.perks || {};
-    state.npcs = data.npcs || [];
-    state.campaign = data.campaign || {};
-    if (data.v < 10) {
-      // старые сейвы (уже песочница): пролог не навязываем, дефолты кампании
-      state.campaign.stability = state.campaign.stability != null ? state.campaign.stability : 50;
-      state.campaign.lazarus = state.campaign.lazarus || null;
-      state.campaign.prologue = null;
-    }
-    state.props = (data.props || []).map(p => ({ id: p.id, x: p.x, y: p.y, kind: p.kind, used: !!p.used }));
-    if (!prologueActive() && !state.campaign.lazarus) state.props = [];
-    if (!prologueActive() && state.campaign.lazarus === 'left') {
-      const c = carPos(); addDecal(c.x, c.y, 26, '#5a2a22');   // пятно на месте аварии персистентно по флагу
-    }
     if (data.v < 5) {
-      // старые сейвы: точку встречи восстанавливаем детерминированно
+      // старые сейвы: туториал не навязываем заново; точку встречи восстанавливаем детерминированно
+      if (state.day > 1 || (data.structs && data.structs.length > 0) || Object.keys(state.found).length > 0) state.tut = 4;
       if (state.radio && !state.meet) state.meet = pickMeetCell();
     }
     state.notes = [];
@@ -3969,14 +3518,11 @@
     state.questP = { gather: 0, kills: 0, build: 0, night: 0 };
     state.questDone = {};
     state.found = {};
-    state.radio = false; state.meet = null; state.met = false;
+    state.radio = false; state.meet = null; state.met = false; state.tut = 0;
     state.notes = [];
     state.loot = []; state.lootN = 0;   // новая игра: чистая цепочка роллов лута
     state.equip = { weapon: null, armor: null, trinket: null }; state.bag = [];  // R1: слоты и сумка пусты
     state.sp = 0; state.skills = { combat: 0, survival: 0, tech: 0 };   // R2: навыки сброшены
-    state.traits = { STR: 1, PER: 1, END: 1, CHA: 1, INT: 1 }; state.tp = 0;   // этап1: черты сброшены
-    state.perks = {}; state.npcs = [];   // этап1: перки, NPC
-    state.campaign = newCampaign(); state.props = [];   // этап2: кампания — новая игра всегда с пролога (сцена 0)
     state.gold = 0;   // R3: монеты сброшены
     state.buyN = 0;   // R3: счётчик покупок сброшен (сумка пуста)
     state.abcd = { dash: 0, heal: 0, drone: 0 }; state.drone = null;    // R2: умения сброшены
@@ -3984,7 +3530,6 @@
     player.maxHp = 100; player.hp = 100; player.food = 100;
     player.dashT = 0;   // R2: рывок не должен переживать рестарт
     generateWorld(state.seed);
-    if (state.campaign.prologue) { spawnScene0Props(); state.time = DAY_LEN + 40; }   // этап2: новая игра — сцена 0 ночью
     applyClassBonuses();
     renderQuests();
     renderJournal();
@@ -4068,7 +3613,7 @@
       if (e.key === '1') ability('dash');                      // хотбар умений с клавиатуры
       else if (e.key === '2') ability('heal');
       else if (e.key === '3') ability('drone');
-      if (e.key === 'Escape') { closeDialog(); closeBuild(); dom.menuOverlay.classList.add('hidden'); dom.helpOverlay.classList.add('hidden'); closeFinale(); closeLetter(); closeJournal(); closeChar(); closeSkills(); closeTrade(); }
+      if (e.key === 'Escape') { closeBuild(); dom.menuOverlay.classList.add('hidden'); dom.helpOverlay.classList.add('hidden'); closeFinale(); closeLetter(); closeJournal(); closeChar(); closeSkills(); closeTrade(); }
     });
     window.addEventListener('keyup', e => {
       keys[e.key.toLowerCase()] = false;
@@ -4087,7 +3632,6 @@
 
     dom.btnStart.onclick = () => {
       sfx.init();
-      if (!prologueActive()) resetGame();   // этап2: «Начать» при активном сейве = новая игра → пролог
       applyClassBonuses();
       dom.startOverlay.classList.add('hidden');
       state.started = true; state.paused = false;
@@ -4131,7 +3675,6 @@
       updateHUD();
     };
     dom.btnResume.onclick = () => dom.menuOverlay.classList.add('hidden');
-    if (dom.hpMeter) dom.hpMeter.onclick = () => bandageApply();   // этап2: второй шаг бинта — тап по полосе здоровья
     dom.btnSave.onclick = () => save();
     dom.btnReset.onclick = () => { dom.menuOverlay.classList.add('hidden'); resetGame(); };
     dom.btnRestart.onclick = () => { dom.overOverlay.classList.add('hidden'); resetGame(); state.over = false; };
@@ -4141,9 +3684,7 @@
       if (sfx.on) sfx.init();
     };
 
-    if (!hasSave()) state.campaign = newCampaign();   // этап2: свежий запуск без сейва — новая игра всегда с пролога
     generateWorld(state.seed);
-    if (state.campaign.prologue) { spawnScene0Props(); state.time = DAY_LEN + 40; }   // этап2: сцена 0 ночью
     /* Dev-режим для автотестов: ?dev=1 — много ресурсов и короткий цикл дня/ночи */
     if (/[?&]dev=1/.test(location.search)) {
       state.inv = { wood: 500, scrap: 500, elec: 200, food: 50, ammo: 200 };
@@ -4163,17 +3704,13 @@
   /* Отладочный доступ (используется автотестами, не влияет на игру) */
   window.__zs = { state, player, ITEMS, Z_TYPES, addStruct, tryPlace, spawnZombie, killZombie, cam, CLASSES, QUESTS, PETS, ART,
     hitPile, regrowPiles, STORY, openNote, syncNotes, renderJournal, storyTotal, showEpilogue, closeFinale, weatherType, weatherAmt, segNow, sfx, LOOT,
-    showDialog, closeDialog, tapProp, enterScene, spawnScene0Props, prologueTick, bandageArm, bandageApply,   // этап2: пролог
     SKILLS, addXp, xpNeeded, skillAdd, abOpen, ability, ABILITY, dmgMul,
-    TRAITS, TRAIT_KEYS, traitAdd, traitEff, strMul, perLootMul, chaMul, intMul, chaPrice,   // этап1/2
-    CAMP_PERKS, perkAdd, perkOwned, perkReqOk,   // этап1/3
     renderSkills, openSkills, closeSkills, buildCost,
     get skills() { return state.skills; },
     get drone() { return state.drone; },
     get abcd() { return state.abcd; },
     meleeDmg, shotDmg, armorReduce, xpMul, speedMul, equipItem, takeOff, renderChar,
     sellItem, sellPrice, traders, buyGood, resetSkills, openTrade, closeTrade, GOLD_CHANCE, GOLD_MAX,   // R3
-    bagCap, LAZAR,   // этап1/4
     addDecal, addFlash, addCorpse, addParts,   // V: транзиент-визуал
     addBlood, addChips, materialOf, damageZombie,   // V2: кровь и щепки
     attack, addCasing,   // V3: стрельба, гильзы

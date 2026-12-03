@@ -63,12 +63,9 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 .bar i.food{background:linear-gradient(90deg,#6e8f33,#b9d06a);box-shadow:0 0 10px rgba(185,208,106,.4)}
 .bar i.power{background:linear-gradient(90deg,#2f7f8f,#7ee0d0);box-shadow:0 0 10px rgba(126,224,208,.45)}
 
-/* этап2: диалог пролога */
-#proChoices{display:flex;flex-direction:column;gap:8px;margin-top:10px}
-#proChoices .ghost{color:#e6eee6}
-#proChoices .ghost.poor{color:#b09f8a}
-.ghost.poor{border-color:#5a4a3a}
-#meters.armed .meter:first-child{border-color:#e4635a;box-shadow:0 0 0 1px rgba(228,99,90,.5)}
+#tutHint{position:fixed;left:50%;transform:translateX(-50%);bottom:122px;z-index:30;
+  background:rgba(20,28,22,0.9);border:1px solid #4a5a4e;color:#e6eee6;
+  padding:9px 15px;border-radius:14px;font-size:14px;pointer-events:none;max-width:84vw;text-align:center}
 
 #invBar{display:flex;flex-direction:column;gap:5px;align-items:flex-end;flex:0 0 auto}
 .res{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:5px 9px;font-size:12px;font-weight:800;
