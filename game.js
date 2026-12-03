@@ -728,6 +728,7 @@
   }
   let traderCache = null, traderKey = '';
   function traders() {
+    if (prologueActive()) return [];   // этап2/р1.1: торговцев нет на стартовой трассе
     const key = state.seed + '|' + (state.met ? 1 : 0) + '|' + (state.meet ? state.meet.cx + ',' + state.meet.cy : '-');
     if (traderKey !== key) {
       traderKey = key;
@@ -1013,25 +1014,29 @@
     }
 
     // Ресурсные точки — тип зависит от локации. Плотность держим прежней (≈0.9% клеток)
+    const isPro = prologueActive();   // этап2/р1.1: стартовая локация — трасса, у машины чисто
     const pileCount = Math.round(WORLD_W * WORLD_H * 0.056);
     for (let i = 0; i < pileCount; i++) {
       const x = riS(1, WORLD_W - 2), y = riS(1, WORLD_H - 2);
-      if (Math.abs(x - cx) < 6 && Math.abs(y - cy) < 6) continue;
+      const near = Math.abs(x - cx) < (isPro ? 10 : 6) && Math.abs(y - cy) < (isPro ? 10 : 6);
+      if (near) continue;
       if (state.occ.has(x + ',' + y)) continue;
       const mix = REGION_MIX[regionAt(x, y)];
       const t = mix[(r() * mix.length) | 0];
       state.piles.push({ x, y, t, hp: PILES[t].hp, dead: 0 });
     }
-    // Стартовые ресурсы у дома
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      state.piles.push({ x: cx + Math.round(Math.cos(a) * 5), y: cy + Math.round(Math.sin(a) * 5),
-        t: i % 2 ? 'rubble' : 'tree', hp: PILES[i % 2 ? 'rubble' : 'tree'].hp, dead: 0 });
+    // Стартовые ресурсы у дома (в прологе трасса — без стартовых куч)
+    if (!isPro) {
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        state.piles.push({ x: cx + Math.round(Math.cos(a) * 5), y: cy + Math.round(Math.sin(a) * 5),
+          t: i % 2 ? 'rubble' : 'tree', hp: PILES[i % 2 ? 'rubble' : 'tree'].hp, dead: 0 });
+      }
     }
     // Камни-препятствия
     for (let i = 0; i < Math.round(WORLD_W * WORLD_H * 0.011); i++) {
       const x = riS(1, WORLD_W - 2), y = riS(1, WORLD_H - 2);
-      if (Math.abs(x - cx) < 7 && Math.abs(y - cy) < 7) continue;
+      if (Math.abs(x - cx) < (isPro ? 10 : 7) && Math.abs(y - cy) < (isPro ? 10 : 7)) continue;
       if (state.occ.has(x + ',' + y)) continue;
       state.rocks.push({ x, y, r: 13 + r() * 6 });
     }
@@ -2296,6 +2301,7 @@
   /* На карте лежат ровно те записки, что уже «по сюжету» появились и ещё не найдены.
      Позиция детерминирована: тот же сид — та же карта, та же записка на том же месте. */
   function syncNotes() {
+    if (prologueActive()) return;   // этап2/р1.1: записки не лежат на стартовой трассе — появляются в песочнице
     const want = [];
     for (const d of STORY.notes) {
       if (d.day > state.day) continue;
@@ -3460,7 +3466,7 @@
     if (dom.classLabel) dom.classLabel.textContent = CLASSES[state.cls].i + ' ' + CLASSES[state.cls].n;
     const reg = regionAt(Math.floor(player.x / TILE), Math.floor(player.y / TILE));
     state.region = reg;
-    if (dom.regionLabel) dom.regionLabel.textContent = '📍 ' + REGIONS[reg].n;
+    if (dom.regionLabel) dom.regionLabel.textContent = prologueActive() ? '📍 Трасса 47-км' : '📍 ' + REGIONS[reg].n;
     if (dom.btnBike) {
       dom.btnBike.classList.toggle('hidden', !state.bike);
       dom.btnBike.classList.toggle('on', !!state.riding);
