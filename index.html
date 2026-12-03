@@ -40,6 +40,7 @@
       <span class="chip sm" id="levelLabel">⭐ 1</span>
       <span class="chip sm" id="classLabel">🧑 Выживший</span>
       <span class="chip sm" id="regionLabel">📍 Руины города</span>
+      <span class="chip sm" id="stabChip">🫀 50</span>
       <span class="chip sm hidden" id="petLabel"></span>
       <span class="chip sm hidden" id="armorLabel"></span>
       <button class="chip sm tappable" id="noteChip" title="Записки выживших">📜 0/16</button>
@@ -47,7 +48,7 @@
     </div>
 
     <div id="meters">
-    <div class="meter">
+    <div class="meter" id="hpMeter">
       <div class="meter-row"><span>❤ Здоровье</span><span id="hpText">100</span></div>
       <div class="bar"><i id="hpFill" style="width:100%"></i></div>
     </div>
@@ -63,7 +64,6 @@
    </div>
    <div id="invBar"></div>
   </div>
-  <div id="tutHint" class="hidden"></div>
 </div>
 
 <!-- ==================== УПРАВЛЕНИЕ ==================== -->
@@ -188,6 +188,19 @@
       <span class="paper-place" id="letterPlace"></span>
     </div>
     <button class="cta" id="btnCloseLetter">В архив</button>
+  </div>
+</div>
+
+<!-- ============== ПРОЛОГ: ДИАЛОГ/ХАБ ============== -->
+<div id="proOverlay" class="overlay hidden">
+  <div class="paper">
+    <div class="paper-head">
+      <span class="paper-chapter" id="proChapter"></span>
+      <span class="paper-date" id="proDate"></span>
+    </div>
+    <h3 class="paper-title" id="proTitle"></h3>
+    <div class="paper-body" id="proText"></div>
+    <div id="proChoices"></div>
   </div>
 </div>
 
